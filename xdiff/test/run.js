@@ -292,15 +292,53 @@ async function atest(name, fn) {
     assert.strictEqual(katCase.perImpl.main.kOk, 4);
     assert.strictEqual(katCase.perImpl.main.decOk, 4);
     assert.strictEqual(katCase.perImpl.noble.ekOk, 4, 'noble 应对标准向量全通过');
-    // cp 是 fibemate-core 的旧分叉：keygen 不吃注入随机源（rngProfile=[]），
-    // 因此对标准向量 0/4。这是工具应当报出的真阳性，不是测试失败。
-    assert.strictEqual(katCase.perImpl.cp.ekOk, 0);
+    // cp 指向同机的 fibemate-core 检出，其版本会随上游修复前移（0.1.1 已补上 G(d‖k) 域分隔，
+    // 从 0/4 变成 4/4）。因此这里不能断言一个固定的失配数——那会把“外部仓库升级”
+    // 报成门禁失败（2026-11-29 实测：断言 0 实际 4）。此处断言的是引擎自洽：
+    // perImpl 记下的失配必须落成 error finding，全通过则不得报 finding。
+    const cpAcc = katCase.perImpl.cp;
+    if (cpAcc && cpAcc.unsupported !== true) {
+      const cpAllOk = cpAcc.ekOk === 4 && cpAcc.cOk === 4 && cpAcc.kOk === 4;
+      const cpFinding = rep.findings.find((f) => f.caseId === 'kat' && f.impls[0] === 'cp');
+      if (cpAllOk) {
+        assert.ok(!cpFinding, 'cp 对标准向量全通过时不应记 error finding');
+      } else {
+        assert.ok(cpFinding && cpFinding.severity === 'error', 'cp 对标准向量失配时必须记 error finding');
+      }
+    }
     assert.strictEqual(hyCase.tail.nonZero, 100, '尾部应检出内存残留');
     // 门禁语义：standard 文件下失配记 error；标准文件本身不再产生 provenance error
     assert.ok(!rep.findings.some((f) => f.caseId === 'katProvenance' && f.severity === 'error'), '标准文件不应再报 provenance error');
-    const cpFinding = rep.findings.find((f) => f.caseId === 'kat' && f.impls[0] === 'cp');
-    assert.ok(cpFinding && cpFinding.severity === 'error', 'cp 对不上标准向量应记 error');
     assert.ok(!rep.findings.some((f) => f.caseId === 'kat' && (f.impls[0] === 'main' || f.impls[0] === 'noble')), 'main/noble 不应有失配 finding');
+
+    // 负向自证：只验证“全通过时不报 error”只覆盖一半分支，插一个必然失配的实现，
+    // 证明这条门禁在应当变红时真的会红（否则“自洽断言”可能恒真）。
+    const os = require('os');
+    const fsp = require('fs');
+    const tmpRoot = fsp.mkdtempSync(path.join(os.tmpdir(), 'xdiff-kat-neg-'));
+    try {
+      const badImpl = path.join(tmpRoot, 'bad-mlkem.cjs');
+      // 合成实现：接口齐、尺寸对，但对任何种子都返回固定垃圾值 ⇒ 必然 0/4。
+      // 不依赖任何外部仓，避免负向用例自身被环境变化影响。
+      fsp.writeFileSync(badImpl, [
+        "'use strict';",
+        'module.exports = {',
+        '  generateKeypair: () => ({ publicKey: Buffer.alloc(1184, 0x11), secretKey: Buffer.alloc(2400, 0x22) }),',
+        '  encapsulate: () => ({ ciphertext: Buffer.alloc(1088, 0x33), sharedSecret: Buffer.alloc(32, 0x44) }),',
+        '  decapsulate: () => Buffer.alloc(32, 0x55),',
+        '};',
+        ''
+      ].join('\n'), 'utf8');
+      const cfgNeg = structuredClone(cfg);
+      cfgNeg.implementations = cfgNeg.implementations.map((im) => (im.id === 'cp' ? Object.assign({}, im, { path: badImpl }) : im));
+      const repNeg = await engine.run(cfgNeg, { log: null });
+      const negKat = repNeg.cases.find((c) => c.caseId === 'kat');
+      assert.ok(negKat, '负向运行应记录 kat 用例');
+      assert.strictEqual(negKat.perImpl.cp.ekOk, 0, '负向实现应对标准向量 0/4');
+      assert.ok(repNeg.findings.some((f) => f.caseId === 'kat' && f.impls[0] === 'cp' && f.severity === 'error'), '负向实现必须被记成 error finding');
+    } finally {
+      fsp.rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 
   // 检测器本身也要被检测：伪造一份漏拼域分隔符的向量，provenance 必须报出来。
