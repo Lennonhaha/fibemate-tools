@@ -88,13 +88,21 @@ function detectedTools() {
 
 // ---------------------------------------------------------------- gated tools
 
+// TAP/`node --test` output can contain more than one summary block (nested or
+// repeated runs). The number that counts is the last one; `exec()` silently
+// takes the first, which is the "verified the wrong object" failure mode.
+function lastMatch(re, out) {
+  const all = [...out.matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'))];
+  return all.length ? all[all.length - 1] : null;
+}
+
 const GATED = [
   {
     name: 'verifact',
     cwd: 'verifact',
     cmd: ['node', ['test/run.js']],
     measure: (out) => {
-      const m = /(\d+)\/(\d+) passed/.exec(out);
+      const m = lastMatch(/(\d+)\/(\d+) passed/, out);
       return m ? { value: Number(m[1]), total: Number(m[2]), unit: '项' } : null;
     },
     expectSameAsTotal: true,
@@ -104,7 +112,7 @@ const GATED = [
     cwd: 'xdiff',
     cmd: ['node', ['test/run.js']],
     measure: (out) => {
-      const m = /(\d+)\s*通过/.exec(out);
+      const m = lastMatch(/(\d+)\s*通过/, out);
       return m ? { value: Number(m[1]), unit: '项' } : null;
     },
   },
@@ -113,7 +121,7 @@ const GATED = [
     cwd: 'cbom-tools',
     cmd: ['node', ['--test']],
     measure: (out) => {
-      const m = /# tests (\d+)/.exec(out);
+      const m = lastMatch(/# tests (\d+)/, out);
       return m ? { value: Number(m[1]), unit: '项' } : null;
     },
   },
@@ -122,7 +130,7 @@ const GATED = [
     cwd: 'falcon',
     cmd: ['node', ['test/falcon-gate.test.cjs']],
     measure: (out) => {
-      const m = /# tests (\d+)/.exec(out);
+      const m = lastMatch(/# tests (\d+)/, out);
       return m ? { value: Number(m[1]), unit: '项' } : null;
     },
   },
@@ -382,6 +390,15 @@ function main() {
       if (!caught) bad++;
       console.log(`${caught ? 'OK  ' : 'FAIL'} selftest: ${c.what} ${caught ? 'is rejected' : 'was NOT rejected — ' + JSON.stringify(c.results)}`);
     }
+
+    // #225: `exec()` takes the first `# tests N` match. Feed a buffer with two
+    // summary blocks and require the last one, otherwise a gate can silently
+    // read another run's count.
+    const cbom = GATED.find((t) => t.name === 'cbom-tools');
+    const picked = cbom.measure('# tests 208\n# pass 208\n# tests 213\n# pass 213\n');
+    const measureOk = Boolean(picked) && picked.value === 213;
+    if (!measureOk) bad++;
+    console.log(`${measureOk ? 'OK  ' : 'FAIL'} selftest: two summary blocks, measure takes the last ${measureOk ? '(213)' : '— picked ' + JSON.stringify(picked)}`);
     if (bad) {
       console.log('      the comparator cannot fail on the cases above, so it is not a gate');
       process.exit(1);
