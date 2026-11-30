@@ -27,6 +27,8 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const README = path.join(ROOT, 'README.md');
+const EVIDENCE = path.join(ROOT, 'verifact', 'evidence-latest.json');
+const MAIN_REPO = path.resolve(ROOT, '..', 'fibemate');
 const utf8Strict = new TextDecoder('utf-8', { fatal: true });
 
 function decode(buf, label) {
@@ -137,7 +139,68 @@ const GATED = [
 
 // ---------------------------------------------------------------- cross-repo
 
-const MAIN_REPO = path.resolve(ROOT, '..', 'fibemate');
+// README numbers must be compared against a committed snapshot, not a live scan.
+// A live scan is only reproducible on the machine that owns the full tree
+// (fibemate + fibemate-core + pqc-hw-bench + lookingglass + the TSA trees);
+// elsewhere the artefact set differs, `verified` moves, and a correct README
+// would be reported as wrong. The snapshot is refreshed deliberately:
+//   node scripts/check-docs-sync.cjs --refresh-evidence
+
+function readEvidence() {
+  let doc;
+  try {
+    doc = JSON.parse(fs.readFileSync(EVIDENCE, 'utf8'));
+  } catch (e) {
+    return { error: `evidence snapshot missing or unparsable (${e.message})` };
+  }
+  if (!doc || doc.schema !== 'verifact-evidence/v1' || !doc.numbers) {
+    return { error: 'evidence snapshot has an unexpected shape (expected schema verifact-evidence/v1)' };
+  }
+  for (const k of ['docs', 'claims', 'verified', 'drift']) {
+    if (typeof doc.numbers[k] !== 'number') return { error: `evidence snapshot is missing numbers.${k}` };
+  }
+  if (!doc.source || typeof doc.source.commit !== 'string') {
+    return { error: 'evidence snapshot is missing source.commit' };
+  }
+  return { doc };
+}
+
+function gitOut(args) {
+  const r = run('git', ['-C', MAIN_REPO].concat(args), ROOT);
+  return r.status === 0 ? r.out.trim() : null;
+}
+
+function writeEvidence(numbers) {
+  const dirtyNow = gitOut(['status', '--porcelain']);
+  let verifierVersion = 'unknown';
+  try {
+    verifierVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'verifact', 'package.json'), 'utf8')).version;
+  } catch (_) { /* keep 'unknown' */ }
+  const doc = {
+    schema: 'verifact-evidence/v1',
+    generatedAt: new Date().toISOString(),
+    source: {
+      repository: 'Lennonhaha/fibemate',
+      commit: gitOut(['rev-parse', 'HEAD']) || 'unknown',
+      dirty: dirtyNow === null ? null : dirtyNow.length > 0,
+    },
+    verifier: { name: 'verifact', version: verifierVersion },
+    numbers: {
+      docs: numbers.docs,
+      artifacts: numbers.artifacts,
+      claims: numbers.claims,
+      verified: numbers.verified,
+      drift: numbers.drift,
+    },
+    notes: [
+      'Cross-repo numbers are measured on a full tree (fibemate + fibemate-core + pqc-hw-bench + lookingglass + TSA trees).',
+      "A checkout with a different artefact set yields a different 'verified' count, so this snapshot is the reference for README, not a live CI scan.",
+      'Refresh with: node scripts/check-docs-sync.cjs --refresh-evidence',
+    ],
+  };
+  fs.writeFileSync(EVIDENCE, JSON.stringify(doc, null, 2) + '\n', 'utf8');
+  return doc;
+}
 
 function crossRepoNumbers() {
   if (!fs.existsSync(path.join(MAIN_REPO, 'docs'))) {
@@ -164,9 +227,11 @@ function crossRepoNumbers() {
 }
 
 function checkCrossRepo(row) {
-  const r = crossRepoNumbers();
-  if (r.skipped) return { status: 'SKIP', detail: r.skipped };
-  if (r.error) return { status: 'FAIL', detail: `${r.error} — ${r.tail || ''}`.trim() };
+  const ev = readEvidence();
+  if (ev.error) {
+    return { status: 'FAIL', detail: `${ev.error} — refresh with: node scripts/check-docs-sync.cjs --refresh-evidence` };
+  }
+  const r = ev.doc.numbers;
 
   // README claim, e.g. "416 份文档 / 2307 条声明 / verified 142 · drift 1"
   const claim = /([\d,]+)\s*份文档\s*\/\s*([\d,]+)\s*条声明\s*\/\s*verified\s*([\d,]+)\s*·\s*drift\s*([\d,]+)/.exec(row);
@@ -177,9 +242,11 @@ function checkCrossRepo(row) {
   const got = { docs: String(r.docs), claims: String(r.claims), verified: String(r.verified), drift: String(r.drift) };
   const diffs = Object.keys(want)
     .filter((k) => want[k].replace(/,/g, '') !== got[k])
-    .map((k) => `${k}: README ${want[k]} != measured ${got[k]}`);
+    .map((k) => `${k}: README ${want[k]} != evidence ${got[k]}`);
   if (diffs.length) return { status: 'FAIL', detail: diffs.join('; ') };
-  return { status: 'OK', detail: `${got.docs} 份 / ${got.claims} 条 / verified ${got.verified} / drift ${got.drift}` };
+  const when = String(ev.doc.generatedAt).slice(0, 10);
+  const at = String(ev.doc.source.commit).slice(0, 7);
+  return { status: 'OK', detail: `${got.docs} 份 / ${got.claims} 条 / verified ${got.verified} / drift ${got.drift} (evidence ${when} @ ${at})` };
 }
 
 // ---------------------------------------------------------------- comparator
@@ -302,6 +369,13 @@ function main() {
       want: (r) => r.status === 'FAIL' && /no "N 项" claim/.test(r.detail),
     });
 
+    const evDocs = markdown.replace(/(\|\s*`verifact`\s*\|[^\n]*?)(\d+)(\s*份文档)/, (m, a, n, b) => a + (Number(n.replace(/,/g, '')) + 1) + b);
+    cases.push({
+      what: 'a verifact document count that disagrees with the evidence snapshot',
+      results: compare(evDocs, fake).filter((r) => r.name === 'verifact:cross-repo'),
+      want: (r) => r.status === 'FAIL' && /docs: README \d+ != evidence \d+/.test(r.detail),
+    });
+
     let bad = 0;
     for (const c of cases) {
       const caught = c.results.length === 1 && c.want(c.results[0]);
@@ -316,9 +390,24 @@ function main() {
     return;
   }
 
+  if (process.argv.includes('--refresh-evidence')) {
+    const live = crossRepoNumbers();
+    if (live.skipped) {
+      console.error('FAIL refresh-evidence: ' + live.skipped);
+      process.exit(1);
+    }
+    if (live.error) {
+      console.error(`FAIL refresh-evidence: ${live.error} ${live.tail || ''}`.trim());
+      process.exit(1);
+    }
+    const doc = writeEvidence(live);
+    console.log(`evidence refreshed: ${doc.numbers.docs} docs / ${doc.numbers.claims} claims / verified ${doc.numbers.verified} / drift ${doc.numbers.drift} @ ${String(doc.source.commit).slice(0, 7)}`);
+    return;
+  }
+
   const results = compare(markdown, measureAll(), { requireCrossRepo: process.argv.includes('--require-cross-repo') });
   process.exit(report(results) === 0 ? 0 : 1);
 }
 
 if (require.main === module) main();
-module.exports = { toolRows, declaredCount, compare, detectedTools };
+module.exports = { toolRows, declaredCount, compare, detectedTools, crossRepoNumbers, readEvidence, EVIDENCE };
