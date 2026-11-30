@@ -145,6 +145,13 @@ threshold set before the baseline is understood only teaches people to delete as
 - Published as the unscoped public package `verifact` on npm
 - License: Apache-2.0
 
+## Archived version
+
+The drift gate and its red-then-green test discipline are archived for prior-art purposes:
+
+- DOI: [10.5281/zenodo.24692419](https://doi.org/10.5281/zenodo.24692419)
+- Concept DOI: [10.5281/zenodo.24692418](https://doi.org/10.5281/zenodo.24692418)
+
 ## License
 
 Apache-2.0. See [LICENSE](./LICENSE).
