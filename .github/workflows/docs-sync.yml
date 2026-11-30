@@ -7,15 +7,22 @@ name: docs-sync
 # What runs here:
 #   1. the comparator must demonstrably go red (--selftest), otherwise "green"
 #      only means the comparator is broken;
-#   2. the test counts this repository produces must match the README.
+#   2. the test counts this repository produces must match the README;
+#   3. the cross-repository numbers in README must match the committed evidence
+#      snapshot (verifact/evidence-latest.json).
 #
-# What cannot run here: the cross-repository numbers (documents / claims /
-# verified / drift). Those are measured by running verifact against the sibling
-# fibemate checkout *and* its artefact repositories (fibemate-core, pqc-hw-bench,
-# lookingglass, the TSA trees). A runner that has only one of them would measure
-# a different document set and call the difference "drift", so the check prints
-# SKIP here and `--require-cross-repo` is used on a machine that has the full
-# tree. A SKIP is not counted as a pass, and the README says so.
+# Why a snapshot and not a live scan: the cross-repository numbers (documents /
+# claims / verified / drift) depend on the full tree (fibemate + fibemate-core +
+# pqc-hw-bench + lookingglass + the TSA trees). A runner with only part of that
+# tree measures a different artefact set, so `verified` legitimately moves and a
+# correct README would be reported as wrong. Comparing against a committed
+# snapshot keeps this gate deterministic; keeping the snapshot honest is the job
+# of scripts/check-evidence-freshness.cjs, which re-measures and fails when the
+# snapshot is stale. That one can only run on a full tree, so it is not wired
+# here — it is run before a release, and it says so rather than passing silently.
+#
+# Refresh the snapshot (full tree only):
+#     node scripts/check-docs-sync.cjs --refresh-evidence
 
 on:
   pull_request:
