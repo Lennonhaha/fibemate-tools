@@ -84,14 +84,33 @@ describe('cbom-tools: CycloneDX spec version', () => {
     assert.equal(bom.specVersion, '1.6', '--spec=1.6 must not be ignored');
   });
 
-  it('changing the spec version does not change the findings', () => {
+  it('changing the spec version changes nothing the older schema can express', () => {
     const a = scanToJson(['--spec', '1.6']);
     const b = scanToJson(['--spec', '1.7']);
-    delete a.specVersion;
-    delete b.specVersion;
-    delete a.metadata.timestamp;
-    delete b.metadata.timestamp;
-    assert.deepEqual(a, b, 'the same tree must yield the same components under both versions');
+    // 1.7 fields absent from 1.6 are a schema limit, not a difference in
+    // findings. Everything both schemas can express must be identical.
+    const strip = (doc) => {
+      const drop = (x) => {
+        if (!x || typeof x !== "object") return x;
+        if (Array.isArray(x)) return x.map(drop);
+        const out = {};
+        for (const [k, v] of Object.entries(x)) {
+          if (k === "algorithmFamily" || k === "ellipticCurve") continue;
+          out[k] = drop(v);
+        }
+        return out;
+      };
+      const copy = drop({ ...doc });
+      delete copy.specVersion;
+      delete copy.metadata.timestamp;
+      return copy;
+    };
+    assert.deepEqual(strip(a), strip(b), 'the same tree must yield the same findings under both versions');
+
+    const families17 = JSON.stringify(b).match(/algorithmFamily/g) || [];
+    const families16 = JSON.stringify(a).match(/algorithmFamily/g) || [];
+    assert(families16.length === 0, '1.6 has no algorithmFamily field to carry');
+    assert(families17.length > 0, '1.7 should carry algorithmFamily for known families');
   });
 
   it('rejects an unknown spec version with exit 2 and names the allowed values', () => {

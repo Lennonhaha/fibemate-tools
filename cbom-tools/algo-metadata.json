@@ -2,13 +2,15 @@
   "ML-KEM": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "kem"
+      "primitive": "kem",
+      "algorithmFamily": "ML-KEM"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "FIPS 203 (2024-08-13), Module-Lattice-Based Key-Encapsulation Mechanism Standard"
   },
   "NTT": {
     "assetType": "algorithm",
@@ -19,40 +21,47 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "SHA-256": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "hash"
+      "primitive": "hash",
+      "algorithmFamily": "SHA-2"
     },
     "implementationPlatform": "javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "FIPS 180-4"
   },
   "SM2": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "signature"
+      "primitive": "signature",
+      "algorithmFamily": "SM2"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "GB/T 32918.1-2016; ISO/IEC 14888-3"
   },
   "P-256/ECDH": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "key-agree"
+      "primitive": "key-agree",
+      "algorithmFamily": "ECDH"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "NIST SP 800-56A Rev.3"
   },
   "Double-Ratchet": {
     "assetType": "algorithm",
@@ -63,271 +72,320 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "SM3": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "hash"
+      "primitive": "hash",
+      "algorithmFamily": "SM3"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "GB/T 32905-2016; ISO/IEC 10118-3"
   },
   "ML-DSA/fml-dsa": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "signature"
+      "primitive": "signature",
+      "algorithmFamily": "ML-DSA"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "FIPS 204 (2024-08-13), Module-Lattice-Based Digital Signature Standard"
   },
   "SM4": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "SM4"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "GB/T 32907-2016; ISO/IEC 18033-3"
   },
   "SM4-CBC": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "SM4"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "GB/T 32907-2016; ISO/IEC 18033-3"
   },
   "SM4-CTR": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "SM4"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "GB/T 32907-2016; ISO/IEC 18033-3"
   },
   "SM4-CFB": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "SM4"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "GB/T 32907-2016; ISO/IEC 18033-3"
   },
   "SM4-OFB": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "SM4"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "GB/T 32907-2016; ISO/IEC 18033-3"
   },
   "SM4-ECB": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "SM4"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "GB/T 32907-2016; ISO/IEC 18033-3"
   },
   "SM4-GCM": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "ae"
+      "primitive": "ae",
+      "algorithmFamily": "SM4"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "GB/T 32907-2016; ISO/IEC 18033-3"
   },
   "AES": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "AES"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "FIPS 197"
   },
   "AES-CBC": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "AES"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "FIPS 197"
   },
   "AES-CTR": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "AES"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "FIPS 197"
   },
   "AES-CFB": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "AES"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "FIPS 197"
   },
   "AES-OFB": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "AES"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "FIPS 197"
   },
   "AES-ECB": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "AES"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "FIPS 197"
   },
   "SLH-DSA": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "signature"
+      "primitive": "signature",
+      "algorithmFamily": "SLH-DSA"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "FIPS 205 (2024-08-13), Stateless Hash-Based Digital Signature Standard"
   },
   "ChaCha20-Poly1305": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "ae"
+      "primitive": "ae",
+      "algorithmFamily": "ChaCha20"
     },
     "implementationPlatform": "c",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "RFC 8439"
   },
   "X25519": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "key-agree"
+      "primitive": "key-agree",
+      "algorithmFamily": "ECDH"
     },
     "implementationPlatform": "c",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "NIST SP 800-56A Rev.3"
   },
   "Ed25519": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "signature"
+      "primitive": "signature",
+      "algorithmFamily": "EdDSA"
     },
     "implementationPlatform": "c",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "RFC 8032"
   },
   "Blake2b": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "hash"
+      "primitive": "hash",
+      "algorithmFamily": "BLAKE2"
     },
     "implementationPlatform": "c",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "RFC 7693"
   },
   "Argon2i": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "kdf"
+      "primitive": "kdf",
+      "algorithmFamily": "Argon2"
     },
     "implementationPlatform": "c",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "RFC 9106"
   },
   "AES-GCM": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "ae"
+      "primitive": "ae",
+      "algorithmFamily": "AES"
     },
     "implementationPlatform": "c",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "FIPS 197"
   },
   "SHA-512": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "hash"
+      "primitive": "hash",
+      "algorithmFamily": "SHA-2"
     },
     "implementationPlatform": "c",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "FIPS 180-4"
   },
   "ECDH": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "key-agree"
+      "primitive": "key-agree",
+      "algorithmFamily": "ECDH"
     },
     "implementationPlatform": "c",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "NIST SP 800-56A Rev.3"
   },
   "RSA": {
     "assetType": "algorithm",
@@ -338,7 +396,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "Keccak": {
     "assetType": "algorithm",
@@ -349,183 +408,216 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "SHA3-256": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "hash"
+      "primitive": "hash",
+      "algorithmFamily": "SHA-3"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "FIPS 202"
   },
   "SHA3-512": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "hash"
+      "primitive": "hash",
+      "algorithmFamily": "SHA-3"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "FIPS 202"
   },
   "MD5": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "hash"
+      "primitive": "hash",
+      "algorithmFamily": "MD5"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "deprecated",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "RFC 1321"
   },
   "SHA-1": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "hash"
+      "primitive": "hash",
+      "algorithmFamily": "SHA-1"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "deprecated",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "FIPS 180-4"
   },
   "SHA-224": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "hash"
+      "primitive": "hash",
+      "algorithmFamily": "SHA-2"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "FIPS 180-4"
   },
   "DES": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "DES"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "deprecated",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "FIPS 46-3 (withdrawn 2005)"
   },
   "3DES": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "3DES"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "deprecated",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "NIST SP 800-67 Rev.2"
   },
   "Blowfish": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "Blowfish"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "deprecated",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "Schneier, Blowfish (FSE 1993), 'Description of a New Variable-Length Key, 64-Bit Block Cipher'"
   },
   "DSA": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "signature"
+      "primitive": "signature",
+      "algorithmFamily": "DSA"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "deprecated",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "FIPS 186-5"
   },
   "ECDSA": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "signature"
+      "primitive": "signature",
+      "algorithmFamily": "ECDSA"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "FIPS 186-5"
   },
   "Ed448": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "signature"
+      "primitive": "signature",
+      "algorithmFamily": "EdDSA"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "RFC 8032"
   },
   "X448": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "key-agree"
+      "primitive": "key-agree",
+      "algorithmFamily": "ECDH"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "NIST SP 800-56A Rev.3"
   },
   "Camellia": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "CAMELLIA"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "RFC 3713"
   },
   "ARIA": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "block-cipher"
+      "primitive": "block-cipher",
+      "algorithmFamily": "ARIA"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "RFC 5794"
   },
   "Poly1305": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "mac"
+      "primitive": "mac",
+      "algorithmFamily": "Poly1305"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "RFC 8439"
   },
   "Blake2s": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "hash"
+      "primitive": "hash",
+      "algorithmFamily": "BLAKE2"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "RFC 7693"
   },
   "Falcon": {
     "assetType": "algorithm",
@@ -536,7 +628,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "HQC": {
     "assetType": "algorithm",
@@ -547,7 +640,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "BIKE": {
     "assetType": "algorithm",
@@ -558,7 +652,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "Classic-McEliece": {
     "assetType": "algorithm",
@@ -569,7 +664,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "FrodoKEM": {
     "assetType": "algorithm",
@@ -580,7 +676,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "NTRU": {
     "assetType": "algorithm",
@@ -591,7 +688,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "NTRU-Prime": {
     "assetType": "algorithm",
@@ -602,7 +700,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "MAYO": {
     "assetType": "algorithm",
@@ -613,7 +712,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "CROSS": {
     "assetType": "algorithm",
@@ -624,7 +724,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "UOV": {
     "assetType": "algorithm",
@@ -635,7 +736,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "SNOVA": {
     "assetType": "algorithm",
@@ -646,7 +748,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "SQIsign": {
     "assetType": "algorithm",
@@ -657,7 +760,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "SDitH": {
     "assetType": "algorithm",
@@ -668,7 +772,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "MQOM": {
     "assetType": "algorithm",
@@ -679,7 +784,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "QR-UOV": {
     "assetType": "algorithm",
@@ -690,7 +796,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "Kyber": {
     "assetType": "algorithm",
@@ -701,7 +808,8 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "Dilithium": {
     "assetType": "algorithm",
@@ -712,61 +820,72 @@
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "algorithmFamilyNote": "absent from the CycloneDX 1.7 algorithmFamiliesEnum (98 values); omitted rather than approximated to a neighbouring family"
   },
   "SHA3": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "hash"
+      "primitive": "hash",
+      "algorithmFamily": "SHA-3"
     },
     "implementationPlatform": "javascript",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "safe"
-    }
+    },
+    "source": "FIPS 202"
   },
   "SHA-384": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "hash"
+      "primitive": "hash",
+      "algorithmFamily": "SHA-2"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "weak"
-    }
+    },
+    "source": "FIPS 180-4"
   },
   "EdDSA": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "signature"
+      "primitive": "signature",
+      "algorithmFamily": "EdDSA"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "RFC 8032"
   },
   "EdDSA-Ed25519": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "signature"
+      "primitive": "signature",
+      "algorithmFamily": "EdDSA"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "RFC 8032"
   },
   "EdDSA-Ed448": {
     "assetType": "algorithm",
     "algorithmProperties": {
-      "primitive": "signature"
+      "primitive": "signature",
+      "algorithmFamily": "EdDSA"
     },
     "implementationPlatform": "c, javascript, python",
     "certificationLevel": "known-answer-tested",
     "quantumSecurity": {
       "level": "vulnerable"
-    }
+    },
+    "source": "RFC 8032"
   }
 }

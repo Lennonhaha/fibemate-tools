@@ -1343,6 +1343,30 @@ function contentUuid(payload) {
   );
 }
 
+// Fields present in 1.7 and absent from 1.6. Both live under
+// `algorithmProperties`, which sets additionalProperties:false in both
+// versions, so emitting one under 1.6 is a validation failure rather than a
+// harmless extra. Down-converting loses them - that is a schema limit, and
+// saying so out loud is the difference between a limit and a bug.
+const SPEC_17_ONLY = { algorithmProperties: ['algorithmFamily', 'ellipticCurve'] };
+
+function componentsForSpec(components, specVersion) {
+  if (specVersion !== '1.6') return components;
+  return components.map((comp) => {
+    const cp = comp.cryptoProperties;
+    if (!cp || !cp.algorithmProperties) return comp;
+    const ap = { ...cp.algorithmProperties };
+    let changed = false;
+    for (const field of SPEC_17_ONLY.algorithmProperties) {
+      if (field in ap) {
+        delete ap[field];
+        changed = true;
+      }
+    }
+    return changed ? { ...comp, cryptoProperties: { ...cp, algorithmProperties: ap } } : comp;
+  });
+}
+
 function toCycloneDX(components, specVersion, identity) {
   const metadata = {};
   // `metadata.component` is the subject of the BOM: without it a consumer can
@@ -1402,6 +1426,8 @@ function toCycloneDX(components, specVersion, identity) {
   // Rebuilt rather than mutated so `serialNumber` sits next to `specVersion`
   // where CycloneDX examples put it. Key order does not affect the hash: it
   // was taken before this field existed.
+  // The serial was taken over the full inventory, so a 1.6 rendition of the
+  // same tree keeps its identity even though it carries fewer fields.
   return {
     bomFormat: document.bomFormat,
     specVersion: document.specVersion,
@@ -1409,7 +1435,7 @@ function toCycloneDX(components, specVersion, identity) {
     version: document.version,
     properties: document.properties,
     metadata: document.metadata,
-    components: document.components,
+    components: componentsForSpec(document.components, specVersion),
   };
 }
 // ── Entry point ─────────────────────────────────────────────────────

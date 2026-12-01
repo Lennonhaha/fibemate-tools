@@ -25,6 +25,10 @@ const Ajv = require('ajv');
 const addFormats = require('ajv-formats');
 
 const FIXTURES = path.join(__dirname, 'fixtures');
+const ENUM = new Set(
+  JSON.parse(fs.readFileSync(path.join(FIXTURES, 'cryptography-defs.schema.json'), 'utf8'))
+    .definitions.algorithmFamiliesEnum.enum
+);
 const SCAN = path.join(__dirname, '..', 'cbom-scan.cjs');
 const SOURCE = path.join(FIXTURES, 'mlkem-control');
 const UUID_RE = /^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -122,8 +126,17 @@ describe('cbom-tools: serialNumber', () => {
   it('survives a spec-version change, because the inventory did not change', () => {
     const a = scan(SOURCE, EPOCH, '1.7');
     const b = scan(SOURCE, EPOCH, '1.6');
-    assert.deepEqual(a.components, b.components, 'same findings under both versions');
     assert.equal(a.serialNumber, b.serialNumber, 'a converter must not mint a new identity');
+
+    const family = (doc) => {
+      const ap = doc.components.map((c) => c.cryptoProperties && c.cryptoProperties.algorithmProperties);
+      return ap.filter((x) => x && 'algorithmFamily' in x);
+    };
+    assert(family(a).length > 0, '1.7 carries the family');
+    assert.equal(family(b).length, 0, '1.6 cannot express it, so it must not appear');
+    const fams = family(a).map((x) => x.algorithmFamily);
+    assert.ok(fams.includes('ML-KEM'), 'ML-KEM must map to its own family, not to a primitive name');
+    assert.ok(fams.every((f) => ENUM.has(f)), 'every emitted family must be a member of the 1.7 enum');
   });
 
   it('validates against the 1.7 schema', () => {

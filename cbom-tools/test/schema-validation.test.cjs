@@ -9,15 +9,26 @@ const Ajv = require('ajv');
 const addFormats = require('ajv-formats');
 
 const FIXTURES = path.join(__dirname, 'fixtures');
-const SCHEMA_PATH = path.join(FIXTURES, 'bom-1.6.schema.json');
+const SCHEMA_PATHS = {
+  '1.6': path.join(FIXTURES, 'bom-1.6.schema.json'),
+  '1.7': path.join(FIXTURES, 'bom-1.7.schema.json'),
+};
 const SCAN_SCRIPT = path.join(__dirname, '..', 'cbom-scan.cjs');
 const TEMP_DIR = fs.mkdtempSync(path.join(require('os').tmpdir(), 'cbom-schema-test-'));
 
 /**
- * Load CycloneDX 1.6 schema with external $ref deps resolved.
+ * Load the schema that matches the document being validated.
+ *
+ * This used to hard-code 1.6 while scanning with the 1.7 default. That
+ * passed only because the output happened to avoid 1.7-only fields; once
+ * `algorithmFamily` appeared, the checker and the document disagreed about
+ * which schema was in force. Picking by `specVersion` makes the pair
+ * explicit instead of lucky.
  */
-function createValidator() {
-  const schema = JSON.parse(fs.readFileSync(SCHEMA_PATH, 'utf-8'));
+function createValidator(specVersion = '1.6') {
+  const schemaPath = SCHEMA_PATHS[specVersion];
+  assert.ok(schemaPath, `no vendored schema for specVersion ${specVersion}`);
+  const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf-8'));
   const spdxSchema = JSON.parse(
     fs.readFileSync(path.join(FIXTURES, 'spdx.schema.json'), 'utf-8')
   );
@@ -29,14 +40,18 @@ function createValidator() {
   addFormats(ajv);
   // Register external schemas so $ref resolves
   ajv.addSchema(spdxSchema, 'spdx.schema.json');
+  const cryptoDefs = JSON.parse(
+    fs.readFileSync(path.join(FIXTURES, 'cryptography-defs.schema.json'), 'utf-8')
+  );
+  ajv.addSchema(cryptoDefs, 'cryptography-defs.schema.json');
   ajv.addSchema(jsfSchema, 'jsf-0.82.schema.json#/definitions/signature');
   const validate = ajv.compile(schema);
   return validate;
 }
 
-function generateCBOM(dir, outPath) {
+function generateCBOM(dir, outPath, spec = '1.7') {
   const { execSync } = require('child_process');
-  execSync(`node "${SCAN_SCRIPT}" --dir "${dir}" --out "${outPath}"`, {
+  execSync(`node "${SCAN_SCRIPT}" --dir "${dir}" --out "${outPath}" --spec ${spec}`, {
     stdio: 'pipe',
     timeout: 15000,
   });
@@ -44,27 +59,38 @@ function generateCBOM(dir, outPath) {
   return JSON.parse(fs.readFileSync(outPath, 'utf-8'));
 }
 
-describe('CBOM CycloneDX 1.6 schema validation', () => {
-  it('generated CBOM is schema-valid', () => {
-    const outPath = path.join(TEMP_DIR, 'cbom.json');
-    const cbom = generateCBOM(__dirname, outPath);
+describe('CBOM CycloneDX schema validation', () => {
+  for (const spec of ['1.6', '1.7']) {
+    it(`generated CBOM validates against its own ${spec} schema`, () => {
+      const outPath = path.join(TEMP_DIR, `cbom-${spec}.json`);
+      const cbom = generateCBOM(__dirname, outPath, spec);
+      assert.equal(cbom.specVersion, spec);
 
-    assert(cbom.components, 'CBOM has no components array');
-    assert(cbom.components.length > 0, 'CBOM has zero components');
+      assert(cbom.components, 'CBOM has no components array');
+      assert(cbom.components.length > 0, 'CBOM has zero components');
 
-    const validate = createValidator();
-    const valid = validate(cbom);
+      const validate = createValidator(cbom.specVersion);
+      const valid = validate(cbom);
 
-    if (!valid) {
-      const msg = validate.errors
-        .map(e =>
-          `  ${e.instancePath || '/'}: ${e.message}` +
-          (e.params ? ' ' + JSON.stringify(e.params) : '')
-        )
-        .join('\n');
-      assert.fail(`CBOM failed schema validation:\n${msg}`);
-    }
-  });
+      if (!valid) {
+        const msg = validate.errors
+          .map(e =>
+            `  ${e.instancePath || '/'}: ${e.message}` +
+            (e.params ? ' ' + JSON.stringify(e.params) : '')
+          )
+          .join('\n');
+        assert.fail(`CBOM failed ${spec} schema validation:\n${msg}`);
+      }
+
+      if (spec === '1.6') {
+        const carrying = cbom.components.filter((c) => {
+          const ap = c.cryptoProperties && c.cryptoProperties.algorithmProperties;
+          return ap && 'algorithmFamily' in ap;
+        });
+        assert.equal(carrying.length, 0, '1.6 must not carry the 1.7-only algorithmFamily');
+      }
+    });
+  }
 
   it('Keccak family-level dependency receives cryptoProperties via NAME_ALIASES', () => {
     const fixDir = path.join(FIXTURES, 'dep-only-keccak');

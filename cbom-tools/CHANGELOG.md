@@ -8,6 +8,25 @@ minor number moves for behaviour changes.
 
 ### Added
 
+- **CBOM minimum elements, P0.** Three of the twelve baseline elements, each
+  with its own commit:
+
+  - `metadata.component` — the BOM subject, from `--component-name`,
+    `--component-version`, `--component-type` and `--supplier`. Omitted when
+    not declared, because a directory name is not an identity. Version, type or
+    supplier without a name exits 2 instead of being silently dropped.
+  - `serialNumber` — a version-8 UUID derived from the subject and components,
+    so an unchanged tree keeps its identity across runs, timestamps and spec
+    versions, while a changed tree does not.
+  - `algorithmProperties.algorithmFamily` — the 1.7 enumeration member for 49 of
+    the 70 metadata entries (`ML-KEM`, `SHA-2`, `ECDH`, ...). The other 21 are
+    omitted rather than approximated: 1.7 has no member for HQC, BIKE,
+    FrodoKEM, NTRU, Kyber, Falcon, Dilithium, MAYO and friends, and calling
+    Kyber "ML-KEM" would claim a conformance the code does not have.
+
+  `algorithmFamily` does not exist in 1.6, whose `algorithmProperties` sets
+  `additionalProperties: false`, so it is dropped under `--spec 1.6`. A 1.6
+  document says less; it never says something different.
 - **Registered identifiers are now read as cryptography.** A TLS cipher suite,
   a supported group, a curve name, an SSH/IKE group, a JWA `alg` value and a
   signature scheme each name an algorithm without ever writing its canonical

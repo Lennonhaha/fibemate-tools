@@ -111,6 +111,34 @@ With `SOURCE_DATE_EPOCH` set the whole document is byte-identical across runs,
 which is what lets CI assert that the committed sample still matches a fresh
 scan.
 
+### Algorithm family (`algorithmFamily`)
+
+Where the family of an algorithm is known, the scanner emits the CycloneDX 1.7
+`algorithmProperties.algorithmFamily` value from the 98-member enumeration in
+`cryptography-defs.schema.json`: `ML-KEM`, `ML-DSA`, `SLH-DSA`, `SHA-2`, `AES`,
+`ECDH`, `EdDSA` and so on.
+
+49 of the 70 entries in `algo-metadata.json` map to an enumerable family. The
+other 21 are **omitted, not approximated**: HQC, BIKE, Classic-McEliece,
+FrodoKEM, NTRU, NTRU-Prime, Kyber, Falcon, Dilithium, MAYO, CROSS, UOV, SNOVA,
+SQIsign, SDitH, MQOM and QR-UOV have no member in the 1.7 enumeration. Calling
+Kyber "ML-KEM" or Dilithium "ML-DSA" would claim a standard conformance the code
+does not have.
+
+`RSA` is not a family in 1.7 either. The enumeration carries schemes
+(`RSAES-OAEP`, `RSAES-PKCS1`, `RSASSA-PKCS1`, `RSASSA-PSS`, `RSA-X931`), and a bare
+family name cannot say which one a `RSA_generate_key(2048)` call means, so `RSA`
+stays without a family until a padding or mode is actually observed. `Keccak`,
+`NTT` and `Double-Ratchet` are omitted for the same reason: every enum member that
+looks close is a different algorithm.
+
+`algorithmFamily` exists in 1.7 and not in 1.6. Under `--spec 1.6` it is
+dropped, because 1.6 `algorithmProperties` does not define it and sets
+`additionalProperties: false`, so emitting it is a validation failure rather
+than a harmless extra. A 1.6 document therefore says less; it never says
+something different, and it keeps the same `serialNumber`, because the identity
+names the inventory rather than the rendition.
+
 Scans:
 - `package.json` dependencies (declarative rule table)
 - Source files (`.js/.cjs/.mjs/.ts/.tsx/.jsx`) via regex patterns
