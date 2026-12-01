@@ -26,11 +26,25 @@ const OUT = path.join(ROOT, 'cbom-tools', 'cbom-cyclonedx.json');
 const SOURCE_DATE_EPOCH = String(Date.parse('2026-11-16T00:00:00Z') / 1000);
 
 function generate() {
-  const r = spawnSync(process.execPath, [SCAN, '--dir', SAMPLE_DIR, '--spec', '1.7'], {
-    encoding: 'utf8',
-    cwd: path.join(ROOT, 'cbom-tools'),
-    env: { ...process.env, SOURCE_DATE_EPOCH },
-  });
+  // No `--component-version`: the fixture has no version, and inventing one
+  // ("0.0.0") would be exactly the kind of fabricated field this scanner
+  // refuses to emit elsewhere. Declare what is known, omit what is not.
+  const r = spawnSync(
+    process.execPath,
+    [
+      SCAN,
+      '--dir', SAMPLE_DIR,
+      '--spec', '1.7',
+      '--component-name', 'sample-project',
+      '--component-type', 'application',
+      '--supplier', 'FIBEMATE',
+    ],
+    {
+      encoding: 'utf8',
+      cwd: path.join(ROOT, 'cbom-tools'),
+      env: { ...process.env, SOURCE_DATE_EPOCH },
+    }
+  );
   if (r.status !== 0) {
     throw new Error(`cbom-scan failed (exit ${r.status}): ${(r.stderr || '').slice(0, 400)}`);
   }

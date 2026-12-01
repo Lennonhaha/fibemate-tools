@@ -1316,7 +1316,24 @@ function mergeEvidence(fromDeps, fromSource, truncated) {
 
 // ── Output ──────────────────────────────────────────────────────────
 
-function toCycloneDX(components, specVersion) {
+function toCycloneDX(components, specVersion, identity) {
+  const metadata = {};
+  // `metadata.component` is the subject of the BOM: without it a consumer can
+  // read the inventory but cannot tell whose inventory it is, which is the
+  // first question every procurement review asks. It is omitted rather than
+  // defaulted when not supplied — a guessed subject is worse than a missing
+  // one, because a missing subject is visibly missing while a guessed one is
+  // silently wrong. cbom-validate reports the omission as E2.
+  if (identity) metadata.component = identity;
+  metadata.timestamp = process.env.SOURCE_DATE_EPOCH
+    ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString()
+    : new Date().toISOString();
+  // SOURCE_DATE_EPOCH makes the document reproducible, which is what lets
+  // CI assert that the committed sample still equals a fresh scan. Without
+  // it a sample checked into the repository goes stale silently — the
+  // 0.2.1 sample in this directory did exactly that.
+  metadata.tools = [{ name: 'cbom-scan', version: PKG.version, vendor: 'FIBEMATE' }];
+
   return {
     bomFormat: 'CycloneDX',
     specVersion,
@@ -1332,25 +1349,32 @@ function toCycloneDX(components, specVersion) {
         value: 'omitted means unknown/unassessed, never 0',
       },
     ],
-    metadata: {
-      // SOURCE_DATE_EPOCH makes the document reproducible, which is what lets
-      // CI assert that the committed sample still equals a fresh scan. Without
-      // it a sample checked into the repository goes stale silently - the
-      // 0.2.1 sample in this directory did exactly that.
-      timestamp: process.env.SOURCE_DATE_EPOCH
-        ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString()
-        : new Date().toISOString(),
-      tools: [{ name: 'cbom-scan', version: PKG.version, vendor: 'FIBEMATE' }],
-    },
+    metadata,
     components,
   };
 }
-
 // ── Entry point ─────────────────────────────────────────────────────
 
 const SPEC_VERSIONS = ['1.6', '1.7'];
 const DEFAULT_SPEC = '1.7';
-const USAGE = 'usage: cbom-scan [--dir <path>] [--out <file>] [--spec 1.6|1.7]';
+// CycloneDX component types that make sense as the subject of a product CBOM.
+// Deliberately narrow: 'cryptographic-asset' as the subject of a CBOM is a
+// category error, and 'file' describes an artefact rather than a product.
+const COMPONENT_TYPES = [
+  'application',
+  'library',
+  'framework',
+  'container',
+  'operating-system',
+  'device',
+  'firmware',
+  'platform',
+];
+const USAGE = [
+  'usage: cbom-scan [--dir <path>] [--out <file>] [--spec 1.6|1.7]',
+  '                  [--component-name <name> --component-version <ver>',
+  '                   [--component-type <type>] [--supplier <name>]]',
+].join('\n');
 
 /**
  * Read `--flag value` or `--flag=value`.
@@ -1381,6 +1405,37 @@ function fail(message) {
   process.exit(2);
 }
 
+/**
+ * Build the BOM subject from flags.
+ *
+ * All four flags describe one object, so supplying any of them without
+ * `--component-name` is a usage error: a version or a supplier with no
+ * subject cannot be attached to anything, and silently dropping it would
+ * make the command look like it accepted something it ignored
+ * — the same class of bug as `--dir=./x` being parsed as no flag at all.
+ */
+function readIdentity(flags) {
+  const { name, version, type, supplier } = flags;
+  if (name === null) {
+    if (version !== null || type !== null || supplier !== null) {
+      return {
+        error:
+          '--component-name is required when --component-version/--component-type/--supplier is given',
+      };
+    }
+    return { value: null };
+  }
+  if (type !== null && !COMPONENT_TYPES.includes(type)) {
+    return {
+      error: '--component-type must be one of ' + COMPONENT_TYPES.join(', ') + ' (got "' + type + '")',
+    };
+  }
+  const component = { type: type === null ? 'application' : type, name };
+  if (version !== null) component.version = version;
+  if (supplier !== null) component.supplier = { name: supplier };
+  return { value: component };
+}
+
 function main() {
   const args = process.argv.slice(2);
 
@@ -1402,6 +1457,20 @@ function main() {
   // A path that does not exist used to produce an empty CBOM and exit 0.
   // Downstream that reads as "no cryptography here" — a false clean result
   // on a typo. Refuse instead; see README "Exit codes".
+  const identityFlags = {};
+  for (const [flag, key] of [
+    ['--component-name', 'name'],
+    ['--component-version', 'version'],
+    ['--component-type', 'type'],
+    ['--supplier', 'supplier'],
+  ]) {
+    const parsed = readFlag(args, flag);
+    if (parsed.error) fail(parsed.error);
+    identityFlags[key] = parsed.value;
+  }
+  const identity = readIdentity(identityFlags);
+  if (identity.error) fail(identity.error);
+
   let dirStat;
   try { dirStat = fs.statSync(dir); }
   catch (err) {
@@ -1419,7 +1488,7 @@ function main() {
     const parts = [...truncated.entries()].map(([n, c]) => `${n}+${c}`).join(', ');
     warn(`occurrence cap ${MAX_OCC_PER_ALGO} reached (dropped: ${parts}); affected components carry fibemate:occurrencesTruncated`);
   }
-  const bom = toCycloneDX(components, specVersion);
+  const bom = toCycloneDX(components, specVersion, identity.value);
 
   const output = JSON.stringify(bom, null, 2);
   if (outPath) {

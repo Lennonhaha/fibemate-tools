@@ -9,6 +9,13 @@
     }
   ],
   "metadata": {
+    "component": {
+      "type": "application",
+      "name": "sample-project",
+      "supplier": {
+        "name": "FIBEMATE"
+      }
+    },
     "timestamp": "2026-11-16T00:00:00.000Z",
     "tools": [
       {

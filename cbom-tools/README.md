@@ -61,6 +61,33 @@ official `bom-1.7.schema.json` (and, for `--spec 1.6`, against
 documented fields are permitted; the findings themselves are identical, and a
 test asserts exactly that.
 
+### BOM subject (`metadata.component`)
+
+A CBOM says which algorithms are present. It does not say whose product they
+are in, and that is the first question a procurement or assessment review
+asks. Pass the subject explicitly:
+
+```
+npx cbom-tools scan --dir ./my-project --out cbom.json \
+  --component-name acme-gateway \
+  --component-version 2.4.1 \
+  --component-type container \
+  --supplier "ACME Ltd"
+```
+
+`--component-type` accepts `application` (default), `library`, `framework`,
+`container`, `operating-system`, `device`, `firmware`, `platform`. Anything
+else is a usage error rather than a silently ignored flag.
+
+Supplying `--component-version`, `--component-type` or `--supplier` without
+`--component-name` also exits 2: there is no subject to attach them to, and a
+flag that is accepted but discarded is worse than one that is rejected.
+
+**When no subject is declared, `metadata.component` is omitted rather than
+guessed.** A directory basename looks like a free win until the scan runs from
+a CI checkout called `workspace-7f3a`. An absent subject is visibly absent; an
+invented one is silently wrong. `cbom-validate` reports the omission.
+
 Scans:
 - `package.json` dependencies (declarative rule table)
 - Source files (`.js/.cjs/.mjs/.ts/.tsx/.jsx`) via regex patterns
@@ -181,7 +208,7 @@ A scan that cannot run must not look like a scan that found nothing.
 |---|---|---|
 | 0 | scan completed | no changes |
 | 1 | — | changes found (see severity) |
-| 2 | usage error, bad `--spec`, `--dir` missing or not a directory | missing file, invalid JSON, bad argument |
+| 2 | usage error, bad `--spec`, `--dir` missing or not a directory, identity flags without `--component-name` | missing file, invalid JSON, bad argument |
 | 3 | — | critical change |
 | 4 | — | CBOM could not be loaded |
 
