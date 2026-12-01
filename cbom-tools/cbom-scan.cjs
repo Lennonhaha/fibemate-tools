@@ -9,9 +9,10 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('node:crypto');
 
 const { HIERARCHY, lookup: algoLookup } = require('./algorithm-hierarchy.cjs');
-const { collectRegistrySites, registrySize } = require('./registry-identifiers.cjs');
+const { collectRegistrySites, registrySize, CURVE_CANON } = require('./registry-identifiers.cjs');
 
 const ALGO_META = JSON.parse(fs.readFileSync(path.join(__dirname, 'algo-metadata.json'), 'utf-8'));
 const PKG = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf-8'));
@@ -1311,13 +1312,155 @@ function mergeEvidence(fromDeps, fromSource, truncated) {
     components.push(comp);
   }
 
-  return components.sort((a, b) => a.name.localeCompare(b.name));
+  return components.map(withCurveAndParameterSet).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// ── Parameter set and curve ──
+
+// The scanner spells the Montgomery curves the way RFC 7748 does (`X25519`);
+// the 1.7 enumeration names the underlying curve and namespaces every member.
+// For NIST, SECG, brainpool and x962 names the two vocabularies agree on the
+// last segment, so the mapping is a prefix, not a translation table.
+const ELLIPTIC_CURVE_PREFIX = [
+  ['P-', 'nist/'], ['K-', 'nist/'], ['B-', 'nist/'],
+  ['secp', 'secg/'], ['sect', 'secg/'],
+  ['brainpool', 'brainpool/'],
+  ['prime', 'x962/'],
+];
+const MONTGOMERY_CURVE = {
+  X25519: 'other/Curve25519',
+  X448: 'other/Curve448',
+  Ed25519: 'other/Ed25519',
+  Ed448: 'other/Ed448',
+};
+
+function ellipticCurveOf(curve) {
+  if (!curve) return null;
+  if (MONTGOMERY_CURVE[curve]) return MONTGOMERY_CURVE[curve];
+  const hit = ELLIPTIC_CURVE_PREFIX.find(([prefix]) => curve.startsWith(prefix));
+  return hit ? hit[1] + curve : null;
+}
+
+// The curve a component name states, if it states one. `EC-P-256` and
+// `ECDH-x25519` name the curve; bare `ECDH` does not, and neither does a
+// cipher suite that merely implies a key exchange.
+function curveOfName(name) {
+  if (/^X(?:25519|448)$/.test(name)) return name;
+  const ed = /^EdDSA-(Ed\d+)$/.exec(name);
+  if (ed) return ed[1];
+  const ec = /^(?:EC|ECDH)-(.+)$/.exec(name);
+  if (!ec) return null;
+  return CURVE_CANON.get(ec[1].toLowerCase()) || null;
+}
+
+// Only what the identifier itself states. `ML-KEM-768` states its parameter
+// set; `AES` states nothing, and the key size seen at one call site is a
+// property of that call, not of the algorithm.
+const PARAMETER_SET = [
+  [/^ML-KEM-(\d+)$/, 1],
+  [/^ML-DSA-(\d+)$/, 1],
+  [/^DH-(?:ffdhe|modp)(\d+)$/, 1],
+  [/^(?:AES|ARIA|Camellia)-(\d+)$/, 1],
+];
+
+function parameterSetOf(name) {
+  for (const [re, group] of PARAMETER_SET) {
+    const m = re.exec(name);
+    if (m) return m[group];
+  }
+  return null;
+}
+
+function withCurveAndParameterSet(comp) {
+  const cp = comp.cryptoProperties;
+  if (!cp) return comp;
+  const curve = curveOfName(comp.name);
+  const parameterSet = parameterSetOf(comp.name);
+  if (!curve && !parameterSet) return comp;
+
+  const ap = { ...(cp.algorithmProperties || {}) };
+  if (parameterSet && ap.parameterSetIdentifier === undefined) {
+    ap.parameterSetIdentifier = parameterSet;
+  }
+  if (curve) {
+    if (ap.curve === undefined) ap.curve = curve;
+    const enumerated = ellipticCurveOf(curve);
+    if (enumerated && ap.ellipticCurve === undefined) ap.ellipticCurve = enumerated;
+  }
+  return { ...comp, cryptoProperties: { ...cp, algorithmProperties: ap } };
 }
 
 // ── Output ──────────────────────────────────────────────────────────
 
-function toCycloneDX(components, specVersion) {
-  return {
+/**
+ * Deterministic BOM identity: `urn:uuid:` derived from the document body.
+ *
+ * A random v4 would make every scan of an unchanged tree a different
+ * document, which defeats the one thing a serial number is for — telling
+ * "the same BOM, re-run" apart from "the tree changed". Hashing the body
+ * distinguishes those two cases without a database.
+ *
+ * The version nibble is 8 (RFC 9562 "custom"), not 4: this value is not
+ * random, and claiming randomness would be a lie the format can express.
+ * With SOURCE_DATE_EPOCH set, two runs over the same tree produce byte
+ * identical documents and therefore the same serial number.
+ */
+function contentUuid(payload) {
+  const digest = crypto.createHash('sha256').update(payload, 'utf8').digest();
+  const bytes = Buffer.from(digest.subarray(0, 16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x80; // version 8: custom/derived, not random
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // RFC 4122 variant (10xx)
+  const hex = bytes.toString('hex');
+  return (
+    'urn:uuid:' +
+    hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' +
+    hex.slice(16, 20) + '-' + hex.slice(20)
+  );
+}
+
+// Fields present in 1.7 and absent from 1.6. Both live under
+// `algorithmProperties`, which sets additionalProperties:false in both
+// versions, so emitting one under 1.6 is a validation failure rather than a
+// harmless extra. Down-converting loses them - that is a schema limit, and
+// saying so out loud is the difference between a limit and a bug.
+const SPEC_17_ONLY = { algorithmProperties: ['algorithmFamily', 'ellipticCurve'] };
+
+function componentsForSpec(components, specVersion) {
+  if (specVersion !== '1.6') return components;
+  return components.map((comp) => {
+    const cp = comp.cryptoProperties;
+    if (!cp || !cp.algorithmProperties) return comp;
+    const ap = { ...cp.algorithmProperties };
+    let changed = false;
+    for (const field of SPEC_17_ONLY.algorithmProperties) {
+      if (field in ap) {
+        delete ap[field];
+        changed = true;
+      }
+    }
+    return changed ? { ...comp, cryptoProperties: { ...cp, algorithmProperties: ap } } : comp;
+  });
+}
+
+function toCycloneDX(components, specVersion, identity) {
+  const metadata = {};
+  // `metadata.component` is the subject of the BOM: without it a consumer can
+  // read the inventory but cannot tell whose inventory it is, which is the
+  // first question every procurement review asks. It is omitted rather than
+  // defaulted when not supplied — a guessed subject is worse than a missing
+  // one, because a missing subject is visibly missing while a guessed one is
+  // silently wrong. cbom-validate reports the omission as E2.
+  if (identity) metadata.component = identity;
+  metadata.timestamp = process.env.SOURCE_DATE_EPOCH
+    ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString()
+    : new Date().toISOString();
+  // SOURCE_DATE_EPOCH makes the document reproducible, which is what lets
+  // CI assert that the committed sample still equals a fresh scan. Without
+  // it a sample checked into the repository goes stale silently — the
+  // 0.2.1 sample in this directory did exactly that.
+  metadata.tools = [{ name: 'cbom-scan', version: PKG.version, vendor: 'FIBEMATE' }];
+
+  const document = {
     bomFormat: 'CycloneDX',
     specVersion,
     version: 1,
@@ -1332,25 +1475,66 @@ function toCycloneDX(components, specVersion) {
         value: 'omitted means unknown/unassessed, never 0',
       },
     ],
-    metadata: {
-      // SOURCE_DATE_EPOCH makes the document reproducible, which is what lets
-      // CI assert that the committed sample still equals a fresh scan. Without
-      // it a sample checked into the repository goes stale silently - the
-      // 0.2.1 sample in this directory did exactly that.
-      timestamp: process.env.SOURCE_DATE_EPOCH
-        ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString()
-        : new Date().toISOString(),
-      tools: [{ name: 'cbom-scan', version: PKG.version, vendor: 'FIBEMATE' }],
-    },
+    metadata,
     components,
   };
-}
 
+  // Hashed over the whole document except this field, so the identity is a
+  // function of what the document says, not of when or where it was written.
+  // The identity covers the inventory, not the rendition. `timestamp` and
+  // `specVersion` are outside the hash on purpose:
+  //   - timestamp changes on every run, so including it would mint a new
+  //     identity for an unchanged tree and break exactly the drift detection
+  //     this number exists to support;
+  //   - specVersion is a serialization choice, so a converter that re-emits
+  //     the same findings as 1.6 must not change the identity (the fidelity
+  //     property #455/#456 are about).
+  // The subject is inside it: the same code shipped as a different product is
+  // a different inventory, and two products should not share an identity.
+  const serialNumber = contentUuid(
+    JSON.stringify({
+      component: document.metadata.component || null,
+      components: document.components,
+    })
+  );
+
+  // Rebuilt rather than mutated so `serialNumber` sits next to `specVersion`
+  // where CycloneDX examples put it. Key order does not affect the hash: it
+  // was taken before this field existed.
+  // The serial was taken over the full inventory, so a 1.6 rendition of the
+  // same tree keeps its identity even though it carries fewer fields.
+  return {
+    bomFormat: document.bomFormat,
+    specVersion: document.specVersion,
+    serialNumber,
+    version: document.version,
+    properties: document.properties,
+    metadata: document.metadata,
+    components: componentsForSpec(document.components, specVersion),
+  };
+}
 // ── Entry point ─────────────────────────────────────────────────────
 
 const SPEC_VERSIONS = ['1.6', '1.7'];
 const DEFAULT_SPEC = '1.7';
-const USAGE = 'usage: cbom-scan [--dir <path>] [--out <file>] [--spec 1.6|1.7]';
+// CycloneDX component types that make sense as the subject of a product CBOM.
+// Deliberately narrow: 'cryptographic-asset' as the subject of a CBOM is a
+// category error, and 'file' describes an artefact rather than a product.
+const COMPONENT_TYPES = [
+  'application',
+  'library',
+  'framework',
+  'container',
+  'operating-system',
+  'device',
+  'firmware',
+  'platform',
+];
+const USAGE = [
+  'usage: cbom-scan [--dir <path>] [--out <file>] [--spec 1.6|1.7]',
+  '                  [--component-name <name> --component-version <ver>',
+  '                   [--component-type <type>] [--supplier <name>]]',
+].join('\n');
 
 /**
  * Read `--flag value` or `--flag=value`.
@@ -1381,6 +1565,37 @@ function fail(message) {
   process.exit(2);
 }
 
+/**
+ * Build the BOM subject from flags.
+ *
+ * All four flags describe one object, so supplying any of them without
+ * `--component-name` is a usage error: a version or a supplier with no
+ * subject cannot be attached to anything, and silently dropping it would
+ * make the command look like it accepted something it ignored
+ * — the same class of bug as `--dir=./x` being parsed as no flag at all.
+ */
+function readIdentity(flags) {
+  const { name, version, type, supplier } = flags;
+  if (name === null) {
+    if (version !== null || type !== null || supplier !== null) {
+      return {
+        error:
+          '--component-name is required when --component-version/--component-type/--supplier is given',
+      };
+    }
+    return { value: null };
+  }
+  if (type !== null && !COMPONENT_TYPES.includes(type)) {
+    return {
+      error: '--component-type must be one of ' + COMPONENT_TYPES.join(', ') + ' (got "' + type + '")',
+    };
+  }
+  const component = { type: type === null ? 'application' : type, name };
+  if (version !== null) component.version = version;
+  if (supplier !== null) component.supplier = { name: supplier };
+  return { value: component };
+}
+
 function main() {
   const args = process.argv.slice(2);
 
@@ -1402,6 +1617,20 @@ function main() {
   // A path that does not exist used to produce an empty CBOM and exit 0.
   // Downstream that reads as "no cryptography here" — a false clean result
   // on a typo. Refuse instead; see README "Exit codes".
+  const identityFlags = {};
+  for (const [flag, key] of [
+    ['--component-name', 'name'],
+    ['--component-version', 'version'],
+    ['--component-type', 'type'],
+    ['--supplier', 'supplier'],
+  ]) {
+    const parsed = readFlag(args, flag);
+    if (parsed.error) fail(parsed.error);
+    identityFlags[key] = parsed.value;
+  }
+  const identity = readIdentity(identityFlags);
+  if (identity.error) fail(identity.error);
+
   let dirStat;
   try { dirStat = fs.statSync(dir); }
   catch (err) {
@@ -1419,7 +1648,7 @@ function main() {
     const parts = [...truncated.entries()].map(([n, c]) => `${n}+${c}`).join(', ');
     warn(`occurrence cap ${MAX_OCC_PER_ALGO} reached (dropped: ${parts}); affected components carry fibemate:occurrencesTruncated`);
   }
-  const bom = toCycloneDX(components, specVersion);
+  const bom = toCycloneDX(components, specVersion, identity.value);
 
   const output = JSON.stringify(bom, null, 2);
   if (outPath) {

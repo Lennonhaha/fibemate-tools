@@ -1,6 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
+  "serialNumber": "urn:uuid:2c1906c7-b0bd-8b0e-99b1-78713681e2d0",
   "version": 1,
   "properties": [
     {
@@ -9,6 +10,13 @@
     }
   ],
   "metadata": {
+    "component": {
+      "type": "application",
+      "name": "sample-project",
+      "supplier": {
+        "name": "FIBEMATE"
+      }
+    },
     "timestamp": "2026-11-16T00:00:00.000Z",
     "tools": [
       {
@@ -49,7 +57,8 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "ae"
+          "primitive": "ae",
+          "algorithmFamily": "AES"
         }
       },
       "properties": [
@@ -102,7 +111,8 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "key-agree"
+          "primitive": "key-agree",
+          "algorithmFamily": "ECDH"
         }
       },
       "properties": [
@@ -150,7 +160,10 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "signature"
+          "primitive": "signature",
+          "algorithmFamily": "EdDSA",
+          "curve": "Ed25519",
+          "ellipticCurve": "other/Ed25519"
         }
       },
       "properties": [
@@ -312,7 +325,8 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "signature"
+          "primitive": "signature",
+          "algorithmFamily": "ML-DSA"
         }
       },
       "properties": [
@@ -360,7 +374,9 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "signature"
+          "primitive": "signature",
+          "algorithmFamily": "ML-DSA",
+          "parameterSetIdentifier": "44"
         }
       },
       "properties": [
@@ -418,7 +434,9 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "signature"
+          "primitive": "signature",
+          "algorithmFamily": "ML-DSA",
+          "parameterSetIdentifier": "65"
         }
       },
       "properties": [
@@ -466,7 +484,9 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "signature"
+          "primitive": "signature",
+          "algorithmFamily": "ML-DSA",
+          "parameterSetIdentifier": "87"
         }
       },
       "properties": [
@@ -533,7 +553,8 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "kem"
+          "primitive": "kem",
+          "algorithmFamily": "ML-KEM"
         }
       },
       "properties": [
@@ -581,7 +602,9 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "kem"
+          "primitive": "kem",
+          "algorithmFamily": "ML-KEM",
+          "parameterSetIdentifier": "1024"
         }
       },
       "properties": [
@@ -629,7 +652,9 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "kem"
+          "primitive": "kem",
+          "algorithmFamily": "ML-KEM",
+          "parameterSetIdentifier": "512"
         }
       },
       "properties": [
@@ -692,7 +717,9 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "kem"
+          "primitive": "kem",
+          "algorithmFamily": "ML-KEM",
+          "parameterSetIdentifier": "768"
         }
       },
       "properties": [
@@ -793,7 +820,8 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "hash"
+          "primitive": "hash",
+          "algorithmFamily": "SHA-2"
         }
       },
       "properties": [
@@ -846,7 +874,8 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "hash"
+          "primitive": "hash",
+          "algorithmFamily": "SHA-2"
         }
       },
       "properties": [
@@ -894,7 +923,8 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "hash"
+          "primitive": "hash",
+          "algorithmFamily": "SHA-3"
         }
       },
       "properties": [
@@ -942,7 +972,8 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "hash"
+          "primitive": "hash",
+          "algorithmFamily": "SHA-3"
         }
       },
       "properties": [
@@ -999,7 +1030,8 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "signature"
+          "primitive": "signature",
+          "algorithmFamily": "SLH-DSA"
         }
       },
       "properties": [
@@ -1047,7 +1079,8 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "signature"
+          "primitive": "signature",
+          "algorithmFamily": "SM2"
         }
       },
       "properties": [
@@ -1095,7 +1128,8 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "hash"
+          "primitive": "hash",
+          "algorithmFamily": "SM3"
         }
       },
       "properties": [
@@ -1143,7 +1177,8 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "block-cipher"
+          "primitive": "block-cipher",
+          "algorithmFamily": "SM4"
         }
       },
       "properties": [
@@ -1191,7 +1226,10 @@
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "key-agree"
+          "primitive": "key-agree",
+          "algorithmFamily": "ECDH",
+          "curve": "X25519",
+          "ellipticCurve": "other/Curve25519"
         }
       },
       "properties": [

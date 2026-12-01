@@ -61,6 +61,103 @@ official `bom-1.7.schema.json` (and, for `--spec 1.6`, against
 documented fields are permitted; the findings themselves are identical, and a
 test asserts exactly that.
 
+### BOM subject (`metadata.component`)
+
+A CBOM says which algorithms are present. It does not say whose product they
+are in, and that is the first question a procurement or assessment review
+asks. Pass the subject explicitly:
+
+```
+npx cbom-tools scan --dir ./my-project --out cbom.json \
+  --component-name acme-gateway \
+  --component-version 2.4.1 \
+  --component-type container \
+  --supplier "ACME Ltd"
+```
+
+`--component-type` accepts `application` (default), `library`, `framework`,
+`container`, `operating-system`, `device`, `firmware`, `platform`. Anything
+else is a usage error rather than a silently ignored flag.
+
+Supplying `--component-version`, `--component-type` or `--supplier` without
+`--component-name` also exits 2: there is no subject to attach them to, and a
+flag that is accepted but discarded is worse than one that is rejected.
+
+**When no subject is declared, `metadata.component` is omitted rather than
+guessed.** A directory basename looks like a free win until the scan runs from
+a CI checkout called `workspace-7f3a`. An absent subject is visibly absent; an
+invented one is silently wrong. `cbom-validate` reports the omission.
+
+
+### BOM identity (`serialNumber`)
+
+Every document carries `serialNumber: urn:uuid:...`, derived from the
+inventory itself (the subject plus the components), not generated at random.
+
+| change | serial moves? |
+|---|---|
+| re-scan an unchanged tree | no |
+| add or remove a cryptographic asset | yes |
+| change the declared subject | yes |
+| re-emit the same findings as `--spec 1.6` | no |
+| a new `timestamp` | no |
+
+A random v4 would make "same BOM, re-run" indistinguishable from "the tree
+changed", which is the one comparison a serial number is for here. The version
+nibble is `8` (RFC 9562 custom) rather than `4`, because the value is derived
+and claiming randomness would be a lie the format can express.
+
+With `SOURCE_DATE_EPOCH` set the whole document is byte-identical across runs,
+which is what lets CI assert that the committed sample still matches a fresh
+scan.
+
+### Algorithm family (`algorithmFamily`)
+
+Where the family of an algorithm is known, the scanner emits the CycloneDX 1.7
+`algorithmProperties.algorithmFamily` value from the 98-member enumeration in
+`cryptography-defs.schema.json`: `ML-KEM`, `ML-DSA`, `SLH-DSA`, `SHA-2`, `AES`,
+`ECDH`, `EdDSA` and so on.
+
+49 of the 70 entries in `algo-metadata.json` map to an enumerable family. The
+other 21 are **omitted, not approximated**: HQC, BIKE, Classic-McEliece,
+FrodoKEM, NTRU, NTRU-Prime, Kyber, Falcon, Dilithium, MAYO, CROSS, UOV, SNOVA,
+SQIsign, SDitH, MQOM and QR-UOV have no member in the 1.7 enumeration. Calling
+Kyber "ML-KEM" or Dilithium "ML-DSA" would claim a standard conformance the code
+does not have.
+
+`RSA` is not a family in 1.7 either. The enumeration carries schemes
+(`RSAES-OAEP`, `RSAES-PKCS1`, `RSASSA-PKCS1`, `RSASSA-PSS`, `RSA-X931`), and a bare
+family name cannot say which one a `RSA_generate_key(2048)` call means, so `RSA`
+stays without a family until a padding or mode is actually observed. `Keccak`,
+`NTT` and `Double-Ratchet` are omitted for the same reason: every enum member that
+looks close is a different algorithm.
+
+`algorithmFamily` exists in 1.7 and not in 1.6. Under `--spec 1.6` it is
+dropped, because 1.6 `algorithmProperties` does not define it and sets
+`additionalProperties: false`, so emitting it is a validation failure rather
+than a harmless extra. A 1.6 document therefore says less; it never says
+something different, and it keeps the same `serialNumber`, because the identity
+names the inventory rather than the rendition.
+
+### Parameter set and curve (`parameterSetIdentifier`, `curve`, `ellipticCurve`)
+
+Two fields are read from the identifier that stated them, and one is a mapping:
+
+- `parameterSetIdentifier` appears when the name states the set: `ML-KEM-768`
+  gives `768`, `ML-DSA-65` gives `65`, `ffdhe2048` gives `2048`. A bare `AES`
+  gets nothing, because the key size inside one cipher-suite name is a property
+  of that suite, not of every AES call in the tree.
+- `curve` carries the curve the name states, in the registry spelling:
+  `EC-P-256` gives `P-256`, `ECDH-x25519` gives `X25519`.
+- `ellipticCurve` is that curve as a 1.7 enumeration member: `nist/P-256`,
+  `secg/secp384r1`, `brainpool/brainpoolP512t1`, `other/Curve25519`. A curve the
+  enumeration does not carry gets `curve` and no `ellipticCurve`, because the
+  field is an enum and the nearest member is a different curve. This is the same
+  rule as `algorithmFamily`: omit, do not approximate.
+
+`ellipticCurve` exists only in 1.7. `curve` and `parameterSetIdentifier` exist in
+both, so a 1.6 document keeps two of the three and says so by omission rather
+than by an empty value.
 Scans:
 - `package.json` dependencies (declarative rule table)
 - Source files (`.js/.cjs/.mjs/.ts/.tsx/.jsx`) via regex patterns
@@ -181,7 +278,7 @@ A scan that cannot run must not look like a scan that found nothing.
 |---|---|---|
 | 0 | scan completed | no changes |
 | 1 | — | changes found (see severity) |
-| 2 | usage error, bad `--spec`, `--dir` missing or not a directory | missing file, invalid JSON, bad argument |
+| 2 | usage error, bad `--spec`, `--dir` missing or not a directory, identity flags without `--component-name` | missing file, invalid JSON, bad argument |
 | 3 | — | critical change |
 | 4 | — | CBOM could not be loaded |
 
