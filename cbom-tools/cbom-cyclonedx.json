@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:3864cc4f-ca65-8455-8ecd-e4f9b2db6248",
+  "serialNumber": "urn:uuid:2c1906c7-b0bd-8b0e-99b1-78713681e2d0",
   "version": 1,
   "properties": [
     {
@@ -161,7 +161,9 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "signature",
-          "algorithmFamily": "EdDSA"
+          "algorithmFamily": "EdDSA",
+          "curve": "Ed25519",
+          "ellipticCurve": "other/Ed25519"
         }
       },
       "properties": [
@@ -373,7 +375,8 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "signature",
-          "algorithmFamily": "ML-DSA"
+          "algorithmFamily": "ML-DSA",
+          "parameterSetIdentifier": "44"
         }
       },
       "properties": [
@@ -432,7 +435,8 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "signature",
-          "algorithmFamily": "ML-DSA"
+          "algorithmFamily": "ML-DSA",
+          "parameterSetIdentifier": "65"
         }
       },
       "properties": [
@@ -481,7 +485,8 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "signature",
-          "algorithmFamily": "ML-DSA"
+          "algorithmFamily": "ML-DSA",
+          "parameterSetIdentifier": "87"
         }
       },
       "properties": [
@@ -598,7 +603,8 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "kem",
-          "algorithmFamily": "ML-KEM"
+          "algorithmFamily": "ML-KEM",
+          "parameterSetIdentifier": "1024"
         }
       },
       "properties": [
@@ -647,7 +653,8 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "kem",
-          "algorithmFamily": "ML-KEM"
+          "algorithmFamily": "ML-KEM",
+          "parameterSetIdentifier": "512"
         }
       },
       "properties": [
@@ -711,7 +718,8 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "kem",
-          "algorithmFamily": "ML-KEM"
+          "algorithmFamily": "ML-KEM",
+          "parameterSetIdentifier": "768"
         }
       },
       "properties": [
@@ -1219,7 +1227,9 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "key-agree",
-          "algorithmFamily": "ECDH"
+          "algorithmFamily": "ECDH",
+          "curve": "X25519",
+          "ellipticCurve": "other/Curve25519"
         }
       },
       "properties": [

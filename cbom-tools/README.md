@@ -139,6 +139,25 @@ than a harmless extra. A 1.6 document therefore says less; it never says
 something different, and it keeps the same `serialNumber`, because the identity
 names the inventory rather than the rendition.
 
+### Parameter set and curve (`parameterSetIdentifier`, `curve`, `ellipticCurve`)
+
+Two fields are read from the identifier that stated them, and one is a mapping:
+
+- `parameterSetIdentifier` appears when the name states the set: `ML-KEM-768`
+  gives `768`, `ML-DSA-65` gives `65`, `ffdhe2048` gives `2048`. A bare `AES`
+  gets nothing, because the key size inside one cipher-suite name is a property
+  of that suite, not of every AES call in the tree.
+- `curve` carries the curve the name states, in the registry spelling:
+  `EC-P-256` gives `P-256`, `ECDH-x25519` gives `X25519`.
+- `ellipticCurve` is that curve as a 1.7 enumeration member: `nist/P-256`,
+  `secg/secp384r1`, `brainpool/brainpoolP512t1`, `other/Curve25519`. A curve the
+  enumeration does not carry gets `curve` and no `ellipticCurve`, because the
+  field is an enum and the nearest member is a different curve. This is the same
+  rule as `algorithmFamily`: omit, do not approximate.
+
+`ellipticCurve` exists only in 1.7. `curve` and `parameterSetIdentifier` exist in
+both, so a 1.6 document keeps two of the three and says so by omission rather
+than by an empty value.
 Scans:
 - `package.json` dependencies (declarative rule table)
 - Source files (`.js/.cjs/.mjs/.ts/.tsx/.jsx`) via regex patterns

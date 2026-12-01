@@ -12,7 +12,7 @@ const path = require('path');
 const crypto = require('node:crypto');
 
 const { HIERARCHY, lookup: algoLookup } = require('./algorithm-hierarchy.cjs');
-const { collectRegistrySites, registrySize } = require('./registry-identifiers.cjs');
+const { collectRegistrySites, registrySize, CURVE_CANON } = require('./registry-identifiers.cjs');
 
 const ALGO_META = JSON.parse(fs.readFileSync(path.join(__dirname, 'algo-metadata.json'), 'utf-8'));
 const PKG = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf-8'));
@@ -1312,7 +1312,82 @@ function mergeEvidence(fromDeps, fromSource, truncated) {
     components.push(comp);
   }
 
-  return components.sort((a, b) => a.name.localeCompare(b.name));
+  return components.map(withCurveAndParameterSet).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// ── Parameter set and curve ──
+
+// The scanner spells the Montgomery curves the way RFC 7748 does (`X25519`);
+// the 1.7 enumeration names the underlying curve and namespaces every member.
+// For NIST, SECG, brainpool and x962 names the two vocabularies agree on the
+// last segment, so the mapping is a prefix, not a translation table.
+const ELLIPTIC_CURVE_PREFIX = [
+  ['P-', 'nist/'], ['K-', 'nist/'], ['B-', 'nist/'],
+  ['secp', 'secg/'], ['sect', 'secg/'],
+  ['brainpool', 'brainpool/'],
+  ['prime', 'x962/'],
+];
+const MONTGOMERY_CURVE = {
+  X25519: 'other/Curve25519',
+  X448: 'other/Curve448',
+  Ed25519: 'other/Ed25519',
+  Ed448: 'other/Ed448',
+};
+
+function ellipticCurveOf(curve) {
+  if (!curve) return null;
+  if (MONTGOMERY_CURVE[curve]) return MONTGOMERY_CURVE[curve];
+  const hit = ELLIPTIC_CURVE_PREFIX.find(([prefix]) => curve.startsWith(prefix));
+  return hit ? hit[1] + curve : null;
+}
+
+// The curve a component name states, if it states one. `EC-P-256` and
+// `ECDH-x25519` name the curve; bare `ECDH` does not, and neither does a
+// cipher suite that merely implies a key exchange.
+function curveOfName(name) {
+  if (/^X(?:25519|448)$/.test(name)) return name;
+  const ed = /^EdDSA-(Ed\d+)$/.exec(name);
+  if (ed) return ed[1];
+  const ec = /^(?:EC|ECDH)-(.+)$/.exec(name);
+  if (!ec) return null;
+  return CURVE_CANON.get(ec[1].toLowerCase()) || null;
+}
+
+// Only what the identifier itself states. `ML-KEM-768` states its parameter
+// set; `AES` states nothing, and the key size seen at one call site is a
+// property of that call, not of the algorithm.
+const PARAMETER_SET = [
+  [/^ML-KEM-(\d+)$/, 1],
+  [/^ML-DSA-(\d+)$/, 1],
+  [/^DH-(?:ffdhe|modp)(\d+)$/, 1],
+  [/^(?:AES|ARIA|Camellia)-(\d+)$/, 1],
+];
+
+function parameterSetOf(name) {
+  for (const [re, group] of PARAMETER_SET) {
+    const m = re.exec(name);
+    if (m) return m[group];
+  }
+  return null;
+}
+
+function withCurveAndParameterSet(comp) {
+  const cp = comp.cryptoProperties;
+  if (!cp) return comp;
+  const curve = curveOfName(comp.name);
+  const parameterSet = parameterSetOf(comp.name);
+  if (!curve && !parameterSet) return comp;
+
+  const ap = { ...(cp.algorithmProperties || {}) };
+  if (parameterSet && ap.parameterSetIdentifier === undefined) {
+    ap.parameterSetIdentifier = parameterSet;
+  }
+  if (curve) {
+    if (ap.curve === undefined) ap.curve = curve;
+    const enumerated = ellipticCurveOf(curve);
+    if (enumerated && ap.ellipticCurve === undefined) ap.ellipticCurve = enumerated;
+  }
+  return { ...comp, cryptoProperties: { ...cp, algorithmProperties: ap } };
 }
 
 // ── Output ──────────────────────────────────────────────────────────

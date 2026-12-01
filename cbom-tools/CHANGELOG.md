@@ -27,6 +27,12 @@ minor number moves for behaviour changes.
   `algorithmFamily` does not exist in 1.6, whose `algorithmProperties` sets
   `additionalProperties: false`, so it is dropped under `--spec 1.6`. A 1.6
   document says less; it never says something different.
+  - `parameterSetIdentifier`, `curve` and `ellipticCurve` — read from the
+    identifier that stated them (`ML-KEM-768` -> `768`, `EC-P-256` ->
+    `P-256` / `nist/P-256`, `ECDH-x25519` -> `X25519` / `other/Curve25519`).
+    A bare `AES` gets no parameter set: the size inside one suite name is a
+    property of that suite, not of the algorithm. `ellipticCurve` is 1.7-only
+    and follows the same omit rule as `algorithmFamily`.
 - **Registered identifiers are now read as cryptography.** A TLS cipher suite,
   a supported group, a curve name, an SSH/IKE group, a JWA `alg` value and a
   signature scheme each name an algorithm without ever writing its canonical
