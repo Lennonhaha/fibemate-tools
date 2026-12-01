@@ -37,6 +37,7 @@ const REPO = path.resolve(__dirname, '..');
 const CBOM = path.join(REPO, 'cbom-tools');
 const FIXTURES = path.join(CBOM, 'test', 'fixtures');
 const VENDORED_SCHEMA = path.join(FIXTURES, 'bom-1.6.schema.json');
+const VENDORED_SCHEMA_17 = path.join(FIXTURES, 'bom-1.7.schema.json');
 
 const rows = [];
 let failures = 0;
@@ -89,8 +90,20 @@ function loadOfficial() {
     process.exit(2);
   }
   const libVersion = JSON.parse(fs.readFileSync(path.join(libRoot, 'package.json'), 'utf8')).version;
-  const validator = new lib.Validation.JsonValidator(lib.Spec.Spec1dot6.version, lib.Spec.Spec1dot6);
-  return { libVersion, libRoot, validator };
+  // 1.6 一直是默认，因为产物长期是 1.6。1.7 出来后仍只装 1.6 的校验器，就会把
+  // 「1.7 合法的 algorithmFamily」判成 additionalProperties 违规 —— 假红与假绿是
+  // 同一类错误的两面：校验器与被校文档版本不一致，红绿都不算数。
+  const validators = {
+    '1.6': new lib.Validation.JsonValidator(lib.Spec.Spec1dot6.version, lib.Spec.Spec1dot6),
+  };
+  if (lib.Spec.Spec1dot7) {
+    validators['1.7'] = new lib.Validation.JsonValidator(lib.Spec.Spec1dot7.version, lib.Spec.Spec1dot7);
+  }
+  const specFor = (doc) => {
+    const v = String((doc && doc.specVersion) || '1.6');
+    return validators[v] ? v : '1.6';
+  };
+  return { libVersion, libRoot, validators, specFor };
 }
 
 // 官方库把 $ref 指向 spdx.SNAPSHOT.schema.json / jsf-0.82.SNAPSHOT.schema.json，
@@ -195,8 +208,9 @@ function mutate(base, fn) {
 }
 
 (async () => {
-  const { libVersion, libRoot, validator } = loadOfficial();
-  console.log('official: @cyclonedx/cyclonedx-library@' + libVersion + '  (spec 1.6)');
+  const { libVersion, libRoot, validators, specFor } = loadOfficial();
+  const validatorFor = (doc) => validators[specFor(doc)];
+  console.log('official: @cyclonedx/cyclonedx-library@' + libVersion + '  (specs ' + Object.keys(validators).join(', ') + ')');
   console.log('repo:     ' + REPO);
   console.log('');
 
@@ -228,11 +242,35 @@ function mutate(base, fn) {
     );
   }
 
+  // 1.7 的独立来源同样要核：若官方库没装 1.7，这一行会显式 FAIL（而不是静默跳过）。
+  {
+    const libSchema17 = fs.existsSync(schemaDir)
+      ? fs.readdirSync(schemaDir).filter((f) => /^bom-1\.7.*\.schema\.json$/.test(f)).map((f) => path.join(schemaDir, f))[0]
+      : null;
+    if (!libSchema17) {
+      record('schema 1.7: vendored vs official', false, '官方库未提供 bom-1.7 schema（res/schema 缺失）');
+    } else if (!fs.existsSync(VENDORED_SCHEMA_17)) {
+      record('schema 1.7: vendored vs official', false, '本地缺少 bom-1.7.schema.json');
+    } else {
+      const a17 = stripSnapshotRefs(JSON.parse(fs.readFileSync(libSchema17, 'utf8')));
+      const b17 = stripSnapshotRefs(JSON.parse(fs.readFileSync(VENDORED_SCHEMA_17, 'utf8')));
+      const d17 = walkDiff(a17, b17, '', []);
+      const nd17 = d17.filter((d) => !/\/description$/.test(d[0]));
+      record(
+        'schema 1.7: vendored vs official (modulo $ref SNAPSHOT + description)',
+        nd17.length === 0,
+        'sha256(vendored)=' + sha256(VENDORED_SCHEMA_17).slice(0, 16) +
+        ' diffs=' + d17.length + ' non-description=' + nd17.length +
+        (nd17.length ? ' first=' + nd17[0][0] : '')
+      );
+    }
+  }
+
   // --- 2) 真产物 ---
   const artifact = path.join(CBOM, 'cbom-cyclonedx.json');
   const artifactText = fs.readFileSync(artifact, 'utf8');
   const artifactJson = JSON.parse(artifactText);
-  await validateText(validator, artifactText, 'committed cbom-cyclonedx.json (' + (artifactJson.components || []).length + ' components)', true);
+  await validateText(validatorFor(artifactJson), artifactText, 'committed cbom-cyclonedx.json (' + (artifactJson.components || []).length + ' components, spec ' + (artifactJson.specVersion || '1.6') + ')', true);
   console.log('note: committed artifact metadata.tool = ' + JSON.stringify(artifactJson.metadata && artifactJson.metadata.tools));
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cbom-xcheck-'));
@@ -240,8 +278,9 @@ function mutate(base, fn) {
   const r1 = scanTo(REPO, freshRepo);
   if (r1.status === 0 && fs.existsSync(freshRepo)) {
     const t = fs.readFileSync(freshRepo, 'utf8');
-    const n = (JSON.parse(t).components || []).length;
-    await validateText(validator, t, 'fresh scan of this repository (' + n + ' components)', true);
+    const fresh = JSON.parse(t);
+    const n = (fresh.components || []).length;
+    await validateText(validatorFor(fresh), t, 'fresh scan of this repository (' + n + ' components, spec ' + (fresh.specVersion || '1.6') + ')', true);
   } else {
     record('fresh scan of this repository', false, 'scan failed: ' + JSON.stringify(r1));
   }
@@ -249,31 +288,43 @@ function mutate(base, fn) {
   const freshFix = path.join(tmp, 'fresh-fixture.json');
   const r2 = scanTo(path.join(FIXTURES, 'jose-regression'), freshFix);
   if (r2.status === 0 && fs.existsSync(freshFix)) {
-    await validateText(validator, fs.readFileSync(freshFix, 'utf8'), 'fresh scan of test/fixtures/jose-regression', true);
+    const t2 = fs.readFileSync(freshFix, 'utf8');
+    await validateText(validatorFor(JSON.parse(t2)), t2, 'fresh scan of test/fixtures/jose-regression', true);
   } else {
     record('fresh scan of test/fixtures/jose-regression', false, 'scan failed: ' + JSON.stringify(r2));
   }
 
   // --- 3) 阴性对照：本该失败必须失败 ---
-  await validateText(validator, mutate(artifactJson, (o) => {
+  const artifactValidator = validatorFor(artifactJson);
+  await validateText(artifactValidator, mutate(artifactJson, (o) => {
     const c = (o.components || []).find((x) => x.cryptoProperties && x.cryptoProperties.algorithmProperties);
     if (c) c.cryptoProperties.algorithmProperties.primitive = 'HASH';
   }), 'control: primitive "HASH" (uppercase) must be rejected', false);
 
-  await validateText(validator, mutate(artifactJson, (o) => {
+  await validateText(artifactValidator, mutate(artifactJson, (o) => {
     if (o.components && o.components[0]) delete o.components[0].type;
   }), 'control: component without "type" must be rejected', false);
 
+  // 1.7 专有字段的阴性对照：枚举里没有这个 family，必须被拒。
+  // 这条同时证明「1.7 校验器确实在校验 algorithmFamily」，否则换校验器可能只是把门放宽了。
+  if (specFor(artifactJson) === '1.7') {
+    await validateText(artifactValidator, mutate(artifactJson, (o) => {
+      const c = (o.components || []).find((x) => x.cryptoProperties && x.cryptoProperties.algorithmProperties);
+      if (c) c.cryptoProperties.algorithmProperties.algorithmFamily = 'Not-A-Family';
+    }), 'control: algorithmFamily outside the 1.7 enumeration must be rejected', false);
+  }
+
   // 已核事实：1.6 schema 里 specVersion 是普通 string（非 const/enum），故这一对照「预期通过」。
   // 保留它是为了把「schema 层不校验 specVersion」写成显式断言，防止误当作被校验。
-  await validateText(validator, mutate(artifactJson, (o) => { o.specVersion = '9.9'; }),
-    'control: specVersion "9.9" is NOT constrained by the 1.6 schema (documented)', true);
+  await validateText(artifactValidator, mutate(artifactJson, (o) => { o.specVersion = '9.9'; }),
+    'control: specVersion "9.9" is NOT constrained by the ' + specFor(artifactJson) + ' schema (documented)', true);
 
   // --- 4) José 三回归夹具（CycloneDX 1.6 standalone）---
   // 期望值出处：cbom-tools/test/fixtures/jose-regression/README.md
   //   invalid-uppercase-primitive.json → 大小写敏感的 primitive enum 违规
   //   invalid-misplaced-field.json     → cryptoProperties 下的多余属性
   // 故断言落到 keyword + instancePath + 具体违规值，而非「结果为 invalid / 退出码非零」。
+  const joseValidator = validators['1.6'];
   const JOSE_CASES = [
     { file: 'valid-sha256.json', expectValid: true },
     {
@@ -307,9 +358,9 @@ function mutate(base, fn) {
       if (!fs.existsSync(p)) { record(label, false, 'missing'); continue; }
       const frag = JSON.parse(fs.readFileSync(p, 'utf8'));
       const wrapped = frag.bomFormat ? frag : { bomFormat: 'CycloneDX', specVersion: '1.6', version: 1, components: [frag] };
-      if (c.expectValid) { await validateText(validator, JSON.stringify(wrapped), label, true); continue; }
+      if (c.expectValid) { await validateText(joseValidator, JSON.stringify(wrapped), label, true); continue; }
 
-      const run = await runValidator(validator, JSON.stringify(wrapped));
+      const run = await runValidator(joseValidator, JSON.stringify(wrapped));
       if (run.threw) {
         record(label, false, 'validator threw (infrastructure failure, not a verdict): ' +
           String(run.threw.message).slice(0, 140));
