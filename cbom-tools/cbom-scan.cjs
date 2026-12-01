@@ -9,6 +9,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('node:crypto');
 
 const { HIERARCHY, lookup: algoLookup } = require('./algorithm-hierarchy.cjs');
 const { collectRegistrySites, registrySize } = require('./registry-identifiers.cjs');
@@ -1316,6 +1317,32 @@ function mergeEvidence(fromDeps, fromSource, truncated) {
 
 // ── Output ──────────────────────────────────────────────────────────
 
+/**
+ * Deterministic BOM identity: `urn:uuid:` derived from the document body.
+ *
+ * A random v4 would make every scan of an unchanged tree a different
+ * document, which defeats the one thing a serial number is for — telling
+ * "the same BOM, re-run" apart from "the tree changed". Hashing the body
+ * distinguishes those two cases without a database.
+ *
+ * The version nibble is 8 (RFC 9562 "custom"), not 4: this value is not
+ * random, and claiming randomness would be a lie the format can express.
+ * With SOURCE_DATE_EPOCH set, two runs over the same tree produce byte
+ * identical documents and therefore the same serial number.
+ */
+function contentUuid(payload) {
+  const digest = crypto.createHash('sha256').update(payload, 'utf8').digest();
+  const bytes = Buffer.from(digest.subarray(0, 16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x80; // version 8: custom/derived, not random
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // RFC 4122 variant (10xx)
+  const hex = bytes.toString('hex');
+  return (
+    'urn:uuid:' +
+    hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' +
+    hex.slice(16, 20) + '-' + hex.slice(20)
+  );
+}
+
 function toCycloneDX(components, specVersion, identity) {
   const metadata = {};
   // `metadata.component` is the subject of the BOM: without it a consumer can
@@ -1334,7 +1361,7 @@ function toCycloneDX(components, specVersion, identity) {
   // 0.2.1 sample in this directory did exactly that.
   metadata.tools = [{ name: 'cbom-scan', version: PKG.version, vendor: 'FIBEMATE' }];
 
-  return {
+  const document = {
     bomFormat: 'CycloneDX',
     specVersion,
     version: 1,
@@ -1351,6 +1378,38 @@ function toCycloneDX(components, specVersion, identity) {
     ],
     metadata,
     components,
+  };
+
+  // Hashed over the whole document except this field, so the identity is a
+  // function of what the document says, not of when or where it was written.
+  // The identity covers the inventory, not the rendition. `timestamp` and
+  // `specVersion` are outside the hash on purpose:
+  //   - timestamp changes on every run, so including it would mint a new
+  //     identity for an unchanged tree and break exactly the drift detection
+  //     this number exists to support;
+  //   - specVersion is a serialization choice, so a converter that re-emits
+  //     the same findings as 1.6 must not change the identity (the fidelity
+  //     property #455/#456 are about).
+  // The subject is inside it: the same code shipped as a different product is
+  // a different inventory, and two products should not share an identity.
+  const serialNumber = contentUuid(
+    JSON.stringify({
+      component: document.metadata.component || null,
+      components: document.components,
+    })
+  );
+
+  // Rebuilt rather than mutated so `serialNumber` sits next to `specVersion`
+  // where CycloneDX examples put it. Key order does not affect the hash: it
+  // was taken before this field existed.
+  return {
+    bomFormat: document.bomFormat,
+    specVersion: document.specVersion,
+    serialNumber,
+    version: document.version,
+    properties: document.properties,
+    metadata: document.metadata,
+    components: document.components,
   };
 }
 // ── Entry point ─────────────────────────────────────────────────────

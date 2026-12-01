@@ -1,6 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
+  "serialNumber": "urn:uuid:9bbfd9a1-a2db-8f3b-b7e4-75abbdfc36c6",
   "version": 1,
   "properties": [
     {

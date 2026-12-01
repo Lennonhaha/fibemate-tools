@@ -88,6 +88,29 @@ guessed.** A directory basename looks like a free win until the scan runs from
 a CI checkout called `workspace-7f3a`. An absent subject is visibly absent; an
 invented one is silently wrong. `cbom-validate` reports the omission.
 
+
+### BOM identity (`serialNumber`)
+
+Every document carries `serialNumber: urn:uuid:...`, derived from the
+inventory itself (the subject plus the components), not generated at random.
+
+| change | serial moves? |
+|---|---|
+| re-scan an unchanged tree | no |
+| add or remove a cryptographic asset | yes |
+| change the declared subject | yes |
+| re-emit the same findings as `--spec 1.6` | no |
+| a new `timestamp` | no |
+
+A random v4 would make "same BOM, re-run" indistinguishable from "the tree
+changed", which is the one comparison a serial number is for here. The version
+nibble is `8` (RFC 9562 custom) rather than `4`, because the value is derived
+and claiming randomness would be a lie the format can express.
+
+With `SOURCE_DATE_EPOCH` set the whole document is byte-identical across runs,
+which is what lets CI assert that the committed sample still matches a fresh
+scan.
+
 Scans:
 - `package.json` dependencies (declarative rule table)
 - Source files (`.js/.cjs/.mjs/.ts/.tsx/.jsx`) via regex patterns
