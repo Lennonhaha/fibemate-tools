@@ -165,6 +165,12 @@
       "key": "pass",
       "kind": "kv",
       "note": "PASS: 6 是同一文件表格的统计（18 个条目里 6 个 PASS、12 个 FAIL，逐行可数）；候选 pqc-hw-bench/README.md#L93 的 128 runs 全 PASS 是 TVLA 流水线运行次数，只撞了 pass 一词，绑定为误配"
+    },
+    {
+      "file": "**/fibemate/docs/vwz-148-test-report.md",
+      "key": "signature-bytes",
+      "kind": "count",
+      "note": "L38 的 11/21 bytes 是 VWZ 短签名长度（k=2 / k=4），不是文件体积。2026-12-02 fibemate-core#22 合并后新增 test/vectors/mlkem-keygen.json，其 provenance.files[0].bytes=16066（ACVP prompt.json 的体积）被启发式绑到这一行，属误绑。窄条目：只拒这一条，不改 artifacts roots、不改 fail-on 策略、不做宽泛排除"
     }
   ],
   "ignore": [
