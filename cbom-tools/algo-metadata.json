@@ -283,6 +283,32 @@
     },
     "source": "FIPS 205 (2024-08-13), Stateless Hash-Based Digital Signature Standard"
   },
+  "LMS": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+      "primitive": "signature",
+      "algorithmFamily": "LMS"
+    },
+    "implementationPlatform": "c, javascript",
+    "certificationLevel": "known-answer-tested",
+    "quantumSecurity": {
+      "level": "safe"
+    },
+    "source": "NIST SP 800-208 (2020), Recommendation for Stateful Hash-Based Signature Schemes"
+  },
+  "XMSS": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+      "primitive": "signature",
+      "algorithmFamily": "XMSS"
+    },
+    "implementationPlatform": "c, javascript",
+    "certificationLevel": "known-answer-tested",
+    "quantumSecurity": {
+      "level": "safe"
+    },
+    "source": "NIST SP 800-208 (2020), Recommendation for Stateful Hash-Based Signature Schemes"
+  },
   "ChaCha20-Poly1305": {
     "assetType": "algorithm",
     "algorithmProperties": {

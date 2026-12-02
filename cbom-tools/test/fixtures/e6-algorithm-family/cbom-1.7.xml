@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bom xmlns="http://cyclonedx.org/schema/bom/1.7"
+     serialNumber="urn:uuid:6e36c1d2-5f6a-4f7b-9c2e-8a1d3b4c5e6f"
+     version="1">
+  <metadata>
+    <timestamp>2026-12-02T00:00:00Z</timestamp>
+    <tools>
+      <components>
+        <component type="application">
+          <name>cbom-tools</name>
+          <version>0.3.3</version>
+        </component>
+      </components>
+    </tools>
+  </metadata>
+  <components>
+    <component type="cryptographic-asset">
+      <name>LMS</name>
+      <cryptoProperties>
+        <assetType>algorithm</assetType>
+        <algorithmProperties>
+          <primitive>signature</primitive>
+          <algorithmFamily>LMS</algorithmFamily>
+        </algorithmProperties>
+      </cryptoProperties>
+    </component>
+    <component type="cryptographic-asset">
+      <name>XMSS</name>
+      <cryptoProperties>
+        <assetType>algorithm</assetType>
+        <algorithmProperties>
+          <primitive>signature</primitive>
+          <algorithmFamily>XMSS</algorithmFamily>
+        </algorithmProperties>
+      </cryptoProperties>
+    </component>
+  </components>
+</bom>
