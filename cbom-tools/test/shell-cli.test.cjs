@@ -121,3 +121,63 @@ describe('shapes that must stay silent', () => {
     assert.equal(bom.components.length, 0);
   });
 });
+
+describe('printed text is not evidence, but a pipe still runs', () => {
+  it('a quoted key type inside echo is a log line, not RSA', () => {
+    const bom = scan({
+      'notice.sh': '#!/bin/sh\necho "pki: roles with key_type=rsa key_bits=2048 are being retired"\n',
+    });
+    assert.equal(component(bom, 'RSA'), null);
+  });
+
+  it('a quoted key name inside echo on stderr is a log line, not ML-KEM', () => {
+    const bom = scan({
+      'check_key.sh': '#!/bin/sh\necho "expected an ML-KEM-768 key (-----BEGIN PRIVATE KEY-----) in key.pem" >&2\n',
+    });
+    assert.equal(component(bom, 'ML-KEM-768'), null);
+    assert.equal(component(bom, 'ML-KEM'), null);
+  });
+
+  it('single quotes are the same scope as double quotes', () => {
+    const bom = scan({
+      'sq.sh': "#!/bin/sh\necho 'key_type=rsa key_bits=2048'\n",
+    });
+    assert.equal(component(bom, 'RSA'), null);
+  });
+
+  it('printf format arguments are printed text', () => {
+    const bom = scan({
+      'pf.sh': '#!/bin/sh\nprintf "%s\\n" "key_type=rsa"\n',
+    });
+    assert.equal(component(bom, 'RSA'), null);
+  });
+
+  it('an indented echo is still an echo', () => {
+    const bom = scan({
+      'ind.sh': '#!/bin/sh\n  echo "key_type=rsa"\n',
+    });
+    assert.equal(component(bom, 'RSA'), null);
+  });
+
+  it('an echo after a semicolon is still an echo', () => {
+    const bom = scan({
+      'semi.sh': '#!/bin/sh\ntrue; echo "key_type=rsa"\n',
+    });
+    assert.equal(component(bom, 'RSA'), null);
+  });
+
+  it('an openssl command after a pipe is a use, not a log line', () => {
+    const bom = scan({
+      'pipe.sh': '#!/bin/sh\necho "backing up" | openssl enc -aes-256-cbc -in a -out b\n',
+    });
+    assert.ok(component(bom, 'AES-CBC'), 'the command after the pipe must be read');
+  });
+
+  it('an echo that prints a key type does not hide the command it pipes into', () => {
+    const bom = scan({
+      'pipe2.sh': '#!/bin/sh\necho "rsa key_type=rsa" | openssl dgst -sha256 -sign k.pem\n',
+    });
+    assert.ok(component(bom, 'SHA-256'));
+    assert.equal(component(bom, 'RSA'), null);
+  });
+});

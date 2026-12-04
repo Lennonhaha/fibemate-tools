@@ -550,6 +550,72 @@ function shellCipherName(token) {
   return null;
 }
 
+// A shell simple command: the text between control operators, with quotes
+// respected so a separator inside a string does not split the segment.
+function shellSegments(content) {
+  const segs = [];
+  let start = 0;
+  let quote = null;
+  const push = (end) => { if (end > start) segs.push([start, end]); };
+  for (let i = 0; i < content.length; i++) {
+    const ch = content[i];
+    if (quote) {
+      if (ch === '\\' && quote === '"') { i++; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; continue; }
+    if (ch === '\n' || ch === ';' || ch === '|' || ch === '&'
+      || ch === '(' || ch === ')' || ch === '{' || ch === '}') {
+      push(i);
+      start = i + 1;
+    }
+  }
+  push(content.length);
+  return segs;
+}
+
+function inRanges(ranges, at) {
+  for (const r of ranges) {
+    if (at >= r.start && at < r.end) return true;
+  }
+  return false;
+}
+
+// Where a shell prints text instead of running a command.
+// Two scopes, both narrower than a line:
+//   cmd    -- the whole echo/printf simple command, so an echo of an
+//             openssl line is not read as an invocation, quoted or not;
+//   quoted -- only the string arguments of echo/printf, so the name rules
+//             do not treat printed text as evidence.
+// A line is deliberately NOT the unit: printing a string and running a
+// command can share a line (echo "backing up" | openssl enc ...), and a
+// line-scoped guard would drop the real use.
+function shellEchoScopes(content) {
+  const cmd = [];
+  const quoted = [];
+  for (const [segStart, segEnd] of shellSegments(content)) {
+    const head = content.slice(segStart, segEnd);
+    const m = head.match(/^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*([^\s;|&(){}]+)/);
+    if (!m) continue;
+    const word = m[1].split('/').pop();
+    if (word !== 'echo' && word !== 'printf') continue;
+    cmd.push({ start: segStart, end: segEnd });
+    let q = null;
+    let qs = 0;
+    for (let i = segStart; i < segEnd; i++) {
+      const ch = content[i];
+      if (q) {
+        if (ch === '\\' && q === '"') { i++; continue; }
+        if (ch === q) { quoted.push({ start: qs, end: i + 1 }); q = null; }
+        continue;
+      }
+      if (ch === '"' || ch === "'") { q = ch; qs = i; }
+    }
+  }
+  return { cmd, quoted };
+}
+
 function collectShellCommands(content) {
   const out = [];
   const re = /(?:^|[\s;&|()`])(openssl|gpg)\s+([^\n]*)/gm;
@@ -565,9 +631,10 @@ function collectShellCommands(content) {
     // The shared LOG_CALL rule expects a call punctuation after the log
     // function (`echo(`), which a shell does not use, so the line is read
     // here instead of widening that rule for every language.
-    const lineStart = content.lastIndexOf('\n', at - 1) + 1;
-    const prefix = content.slice(lineStart, at);
-    if (/(?:^|[;&|(])\s*(?:echo|printf|logger|log|print)\b/i.test(prefix)) continue;
+    // Whether this command is an argument to echo/printf, or sits inside a
+    // string they print, is decided by shellEchoScopes in scanSource. Those
+    // scopes are narrower than a line, so a real use after a pipe on the
+    // same line still counts.
     const args = (m[2].match(/"[^"]*"|'[^']*'|\S+/g) || [])
       .map((a) => a.replace(/^["']|["']$/g, ''));
     if (m[1] === 'openssl') {
@@ -1096,7 +1163,13 @@ function scanSource(root, rules) {
   // Occurrences dropped by the per-algorithm cap, keyed by algorithm.
   const truncated = new Map();
 
+  // String arguments of echo/printf in the file being scanned, when it is a
+  // shell script. Set per file in walk(); null everywhere else.
+  let shellQuoted = null;
+
   function addOcc(algoName, file, line, symbol, span) {
+    // Printed text is not evidence: a quoted argument of echo/printf.
+    if (shellQuoted && span && inRanges(shellQuoted, span.start)) return;
     algoName = canonicalModeName(algoName);
     if (!result.has(algoName)) result.set(algoName, []);
     const arr = result.get(algoName);
@@ -1157,6 +1230,11 @@ function scanSource(root, rules) {
         warn('skipped ' + path.relative(root, full) + ': ' + (err.code || err.message));
         continue;
       }
+      const shellExt = path.extname(full).toLowerCase();
+      const shellScopes = (shellExt === '.sh' || shellExt === '.bash')
+        ? shellEchoScopes(content)
+        : null;
+      shellQuoted = shellScopes ? shellScopes.quoted : null;
       for (const { re, algs } of rules.sourcePatterns) {
         re.lastIndex = 0;
         let m;
@@ -1194,9 +1272,9 @@ function scanSource(root, rules) {
       }
       // Shell scripts declare the algorithm as a command argument; see
       // collectShellCommands for why the name rules cannot see it.
-      const shellExt = path.extname(full).toLowerCase();
-      if (shellExt === '.sh' || shellExt === '.bash') {
+      if (shellScopes) {
         for (const site of collectShellCommands(content)) {
+          if (inRanges(shellScopes.cmd, site.index)) continue;
           if (isNotAUse(content, site.index, site.end, full)) continue;
           const line = content.slice(0, site.index).split('\n').length;
           addOcc(site.algorithm, full, line, site.symbol, { start: site.index, end: site.end });

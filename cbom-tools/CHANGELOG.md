@@ -141,6 +141,18 @@ a variable, and a Go mode call whose block cipher is named in another file,
 are both invisible. The Python rule covers `AES.MODE_*`; `cryptography.io`
 (`algorithms.AES(key), modes.CBC(iv)`) is not covered yet.
 
+## 0.3.5 — 2026-12-05
+
+### Fixed
+
+- Shell scripts: a name printed by `echo` or `printf` is no longer read as a
+  use. 0.3.4 added `.sh` and `.bash` to the scan and exposed the bare-name
+  rules to quoted log text, so `echo "key_type=rsa ..."` produced an RSA
+  component. The guard is scoped to the quoted arguments of a print command,
+  not to the line, so a real command after a pipe on the same line
+  (`echo "backing up" | openssl enc -aes-256-cbc`) still counts.
+- A shell command read from an argument now reports the line the command is
+  on, not the line of the separator that precedes it.
 ## 0.3.4 — 2026-12-05
 
 ### Added
