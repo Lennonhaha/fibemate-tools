@@ -241,7 +241,7 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', 
 // `cipher: AES_CBC` in a .yaml policy are the same evidence as
 // `createCipheriv("aes-256-cbc")`; refusing to open the file is a recall bug
 // that looks like a clean result.
-const SCAN_EXT = /\.(cjs|mjs|js|ts|tsx|jsx|cpp|c|cc|cxx|h|hh|hpp|py|java|go|kt|kts|cs|rs|swift|rb|php|yaml|yml|json|toml)$/;
+const SCAN_EXT = /\.(cjs|mjs|js|ts|tsx|jsx|cpp|c|cc|cxx|h|hh|hpp|py|java|go|kt|kts|cs|rs|swift|rb|php|sh|bash|yaml|yml|json|toml)$/;
 
 // Lockfiles are checksum ledgers, not code. `"integrity": "sha512-…"` is a
 // digest of a tarball, not a use of SHA-512, and a lockfile scanned as source
@@ -368,6 +368,8 @@ const LANGUAGES_BY_EXT = new Map([
   ['.swift', 'swift'],
   ['.rb', 'ruby'],
   ['.php', 'php'],
+  ['.sh', 'shell'],
+  ['.bash', 'shell'],
 ]);
 
 // Data files can name an algorithm ("cipher: AES_CBC") without being an
@@ -507,6 +509,92 @@ function collectGoModeCalls(content) {
         line: lineAt(content, m.index),
         index: m.index,
       });
+    }
+  }
+  return out;
+}
+
+// ── Shell command lines ─────────────────────────────────────────────
+//
+// A shell script names its algorithm in an argument:
+//
+//   openssl enc -aes-256-cbc -pbkdf2 -in plain.txt
+//   openssl dgst -sha256 -sign key.pem
+//   gpg --cipher-algo AES256 --symmetric
+//
+// The bare-name rules miss these because the name is preceded by '-'; the
+// call-site readers look for '('. Reading the argument of a recognised
+// command is a different question from reading a library call, so it gets its
+// own reader. It answers only for the commands below: an unknown command
+// keeps producing no evidence, which is the honest result.
+const SHELL_HASH_ARG = new Map([
+  ['-sha1', 'SHA-1'], ['-sha224', 'SHA-224'], ['-sha256', 'SHA-256'],
+  ['-sha384', 'SHA-384'], ['-sha512', 'SHA-512'], ['-sm3', 'SM3'],
+]);
+const GPG_CIPHER_ARG = new Map([
+  ['aes', 'AES'], ['aes128', 'AES'], ['aes192', 'AES'], ['aes256', 'AES'],
+]);
+const GPG_DIGEST_ARG = new Map([
+  ['sha1', 'SHA-1'], ['sha224', 'SHA-224'], ['sha256', 'SHA-256'],
+  ['sha384', 'SHA-384'], ['sha512', 'SHA-512'], ['sm3', 'SM3'],
+]);
+
+function shellCipherName(token) {
+  const t = token.slice(1);
+  const aes = aesComponentFor(t);
+  if (aes) return aes;
+  const sm4 = /^sm4(?:[-_]?(gcm|cbc|ctr|cfb|ofb|ecb))?$/i.exec(t);
+  if (sm4) return sm4[1] ? 'SM4-' + sm4[1].toUpperCase() : 'SM4';
+  if (/^chacha20(?:[-_]poly1305)?$/i.test(t)) return 'ChaCha20-Poly1305';
+  if (/^camellia/i.test(t)) return 'Camellia';
+  return null;
+}
+
+function collectShellCommands(content) {
+  const out = [];
+  const re = /(?:^|[\s;&|()`])(openssl|gpg)\s+([^\n]*)/gm;
+  let m;
+  while ((m = re.exec(content)) !== null) {
+    // m.index points at the boundary character (start of file, space, ';'),
+    // not at the command: "#!/bin/sh\nopenssl..." matched at the newline.
+    // Judge the line the command is on, not the line before it.
+    const lead = m[0].indexOf(m[1]);
+    const at = m.index + lead;
+    const end = at + m[0].length - lead;
+    // `echo openssl enc -aes-256-cbc` prints a command, it does not run one.
+    // The shared LOG_CALL rule expects a call punctuation after the log
+    // function (`echo(`), which a shell does not use, so the line is read
+    // here instead of widening that rule for every language.
+    const lineStart = content.lastIndexOf('\n', at - 1) + 1;
+    const prefix = content.slice(lineStart, at);
+    if (/(?:^|[;&|(])\s*(?:echo|printf|logger|log|print)\b/i.test(prefix)) continue;
+    const args = (m[2].match(/"[^"]*"|'[^']*'|\S+/g) || [])
+      .map((a) => a.replace(/^["']|["']$/g, ''));
+    if (m[1] === 'openssl') {
+      const sub = args[0];
+      if (sub === 'enc') {
+        for (const a of args.slice(1)) {
+          if (!a.startsWith('-')) continue;
+          const name = shellCipherName(a);
+          if (name) out.push({ algorithm: name, symbol: a, index: at, end });
+        }
+      } else if (sub === 'dgst') {
+        for (const a of args.slice(1)) {
+          const name = SHELL_HASH_ARG.get(a.toLowerCase());
+          if (name) out.push({ algorithm: name, symbol: a, index: at, end });
+        }
+      }
+    } else {
+      for (let i = 0; i + 1 < args.length; i++) {
+        const flag = args[i];
+        const val = args[i + 1].toLowerCase();
+        if (flag === '--cipher-algo' && GPG_CIPHER_ARG.has(val)) {
+          out.push({ algorithm: GPG_CIPHER_ARG.get(val), symbol: args[i + 1], index: at, end });
+        }
+        if (flag === '--digest-algo' && GPG_DIGEST_ARG.has(val)) {
+          out.push({ algorithm: GPG_DIGEST_ARG.get(val), symbol: args[i + 1], index: at, end });
+        }
+      }
     }
   }
   return out;
@@ -1102,6 +1190,16 @@ function scanSource(root, rules) {
         const line = content.slice(0, site.index).split('\n').length;
         for (const a of site.algorithms) {
           addOcc(a, full, line, site.symbol, { start: site.index, end: site.index + site.symbol.length });
+        }
+      }
+      // Shell scripts declare the algorithm as a command argument; see
+      // collectShellCommands for why the name rules cannot see it.
+      const shellExt = path.extname(full).toLowerCase();
+      if (shellExt === '.sh' || shellExt === '.bash') {
+        for (const site of collectShellCommands(content)) {
+          if (isNotAUse(content, site.index, site.end, full)) continue;
+          const line = content.slice(0, site.index).split('\n').length;
+          addOcc(site.algorithm, full, line, site.symbol, { start: site.index, end: site.end });
         }
       }
       // Second pass over names assembled from literals (concat / join /

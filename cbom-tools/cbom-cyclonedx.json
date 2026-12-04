@@ -21,7 +21,7 @@
     "tools": [
       {
         "name": "cbom-scan",
-        "version": "0.3.3",
+        "version": "0.3.4",
         "vendor": "FIBEMATE"
       }
     ]
