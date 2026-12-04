@@ -141,6 +141,18 @@ a variable, and a Go mode call whose block cipher is named in another file,
 are both invisible. The Python rule covers `AES.MODE_*`; `cryptography.io`
 (`algorithms.AES(key), modes.CBC(iv)`) is not covered yet.
 
+## 0.3.4 — 2026-12-05
+
+### Added
+
+- **Shell scripts are read by their command arguments.** `.sh` and `.bash` are
+  scanned, and `openssl enc -<cipher>`, `openssl dgst -<hash>` and
+  `gpg --cipher-algo/--digest-algo <name>` are read as evidence. The library
+  readers could not see these: the name is glued to a leading `-`, and the
+  call-site readers look for `(`. A commented-out command, a command printed
+  by `echo`, a listing (`openssl list`), and a cipher held in a variable stay
+  silent. `fibemate:implementationLanguages` reports `shell`.
+
 ## 0.3.2 — 2026-11-23
 
 ### Fixed
