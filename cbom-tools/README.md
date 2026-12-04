@@ -375,8 +375,11 @@ otherwise pointing the scanner at a BOM reports its own reflection.
 
 A shell script is read by its command arguments: `openssl enc -aes-256-cbc`,
 `openssl dgst -sha256`, `gpg --cipher-algo AES256`. A command that is
-commented out, printed by `echo`, listed by `openssl list`, or held in a
-variable is not a use, and stays silent.
+commented out, printed by `echo` or `printf`, listed by `openssl list`, or
+held in a variable is not a use. The print guard covers the quoted
+arguments of that command, not the whole line: in
+`echo "backing up" | openssl enc -aes-256-cbc` the string is printed and the
+command after the pipe still counts.
 
 A name has to be written for the scanner to see it. A cipher chosen from a
 variable (`Cipher.getInstance(ALGO)`), a Go mode call whose block cipher is
