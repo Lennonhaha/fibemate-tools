@@ -156,6 +156,10 @@ function collect(bom) {
       truncatedAt: (c.properties || []).filter((p) => p && p.name === 'fibemate:occurrenceCountAtLeast')
         .map((p) => Number(p.value))[0] || null,
       methods,
+      // Read the curve as recorded by the scanner. A missing curve stays
+      // missing: we never infer one from the algorithm family name here.
+      curve: (props.algorithmProperties && props.algorithmProperties.curve) || '',
+      ellipticCurve: (props.algorithmProperties && props.algorithmProperties.ellipticCurve) || '',
     });
   }
   rows.sort((a, b) => (a.bucket === b.bucket ? a.name.localeCompare(b.name) : a.bucket.localeCompare(b.bucket)));
@@ -268,6 +272,7 @@ function summarise(bom, opts) {
     rows,
     counts,
     occurrences,
+    externalConstraints: externalConstraints(rows),
     pem: options.pem
       ? {
         root: options.redact ? REDACTED : options.pem.root,
@@ -279,6 +284,84 @@ function summarise(bom, opts) {
       }
       : null,
   };
+}
+
+/**
+ * External constraints keyed by the curve a component actually records.
+ *
+ * This is an association layer, not a risk verdict. Each entry states the
+ * evidence level it is allowed to carry. The 256-bit interpretation is
+ * explicitly an analyst reading of the NSA inventory instruction, not an NSA
+ * finding: the instruction names P-384/P-521 as the ones to keep and says
+ * nothing about P-256 being broken. Shipping that distinction with the rule
+ * is the whole point — a report that drops the qualifier becomes a claim we
+ * did not verify.
+ *
+ * Sources recorded in research-internal/eval-log-20261211.md (E-005):
+ *   official     — Cloudflare Project Quantum Leap, 2026-12-03, 2029 -> 2027.
+ *   analyst      — Valsorda's reading of the NSA ECDH/ECDSA inventory list.
+ *   reported     — Chrome/Edge 2027-03-15 P-256 CA trust change, via media.
+ */
+const EXTERNAL_CONSTRAINTS = [
+  {
+    id: 'EC-256-INTERPRETATION',
+    title: '256 位曲线被列入 NSA 资产梳理清单的解读范围',
+    evidence: '分析机构解读，非官方确认',
+    matches: (row) => /^(?:P-256|secp256r1|prime256v1|X25519|Ed25519)$/i.test(row.curve || '') ||
+      /^(?:nist\/P-256|secg\/secp256r1|x962\/prime256v1|other\/Curve25519|other\/Ed25519)$/i.test(row.ellipticCurve || ''),
+    basis: 'NSA 指南要求标记「ECDH/ECDSA 场景下除 P-384、P-521 之外的曲线」。Valsorda 解读为指向 256 位曲线；NSA 未点名 P-256，未证实被攻破。',
+    notConcluded: '不得写成「NSA 宣布 P-256 不安全」。这是资产梳理提示，不是风险判定。',
+  },
+  {
+    id: 'CERT-TRUST-2027',
+    title: '2027 年 ECDSA P-256 CA 证书信任变更',
+    evidence: '媒体转述，官方公告未取得',
+    matches: (row) => /^(?:P-256|secp256r1|prime256v1)$/i.test(row.curve || '') ||
+      /^(?:nist\/P-256|secg\/secp256r1|x962\/prime256v1)$/i.test(row.ellipticCurve || ''),
+    basis: 'FreeBuf 12-09 转述：Chrome/Edge 自 2027-03-15 起不再信任 ECDSA P-256 CA 签发的证书；Microsoft 计划 2027-02-23 移除 P-256 根信任。',
+    notConcluded: '官方原文未取得，日期标转述。不构成采购订单或投标资格。',
+  },
+  {
+    id: 'CNSA-20-PROCUREMENT',
+    title: 'CNSA 2.0 采购门槛：优先 P-384 / P-521',
+    evidence: '转述的官方政策要求',
+    matches: (row) => /^(?:P-384|P-521)$/i.test(row.curve || '') ||
+      /^(?:nist\/P-384|nist\/P-521)$/i.test(row.ellipticCurve || ''),
+    basis: 'NSA 即时行动指南把 P-384 / P-521 列为 ECDH/ECDSA 场景的保留曲线，并要求采购方把 CNSA 2.0 纳入采购标准。',
+    notConcluded: '列在此处表示「已在保留曲线集合内」，不表示已满足 CNSA 2.0 全部采购要求。',
+  },
+  {
+    id: 'PQC-2027-DEADLINE',
+    title: 'Cloudflare 全面后量子目标 2027',
+    evidence: '官方确认',
+    matches: (row) => !!row.pqc,
+    basis: 'Cloudflare 官方博客 2026-12-03 把全面后量子截止期从 2029 提前到 2027（正文 + JSON-LD 双证）。',
+    notConcluded: '这是 Cloudflare 对自身的目标，不是行业统一截止期，也不是对我方的采购要求。',
+  },
+];
+
+/**
+ * Associate recorded curves with external constraints. Returns one entry per
+ * matched (constraint, component name) pair. Components with no recorded
+ * curve are never matched by curve-based rules — silence stays silence.
+ */
+function externalConstraints(rows) {
+  const out = [];
+  for (const rule of EXTERNAL_CONSTRAINTS) {
+    for (const row of rows) {
+      if (!rule.matches(row)) continue;
+      out.push({
+        id: rule.id,
+        title: rule.title,
+        evidence: rule.evidence,
+        component: row.name,
+        curve: row.curve || row.ellipticCurve || '',
+        basis: rule.basis,
+        notConcluded: rule.notConcluded,
+      });
+    }
+  }
+  return out;
 }
 
 /**
@@ -457,7 +540,28 @@ function renderMarkdown(summary) {
   L.push('| 非 PEM 形式的硬编码密钥 | 检测规则只覆盖 PEM 块 | 代码审计 + 密钥管理系统盘点 |');
   L.push('');
 
-  L.push('## 八、建议');
+  L.push('## 八、外部约束关联（只关联，不判定）');
+  L.push('');
+  const ext = s.externalConstraints || [];
+  if (!ext.length) {
+    L.push('本 CBOM 未记录可关联的曲线或 PQC 组件。没有记录不等于没有使用——曲线缺失时不做猜测，见第七节。');
+  } else {
+    L.push('下表把资产实际记录的曲线与外部时间表/政策表述关联。**证据等级随行携带**：标「分析机构解读」或「媒体转述」的行不是官方确认，不得在对外材料中去掉限定词。');
+    L.push('');
+    L.push('| 组件 | 记录的曲线 | 外部约束 | 证据等级 |');
+    L.push('| --- | --- | --- | --- |');
+    for (const e of ext) {
+      L.push('| `' + cell(e.component) + '` | `' + cell(e.curve) + '` | ' + cell(e.title) + ' | ' + cell(e.evidence) + ' |');
+    }
+    L.push('');
+    for (const rule of EXTERNAL_CONSTRAINTS) {
+      if (!ext.some((e) => e.id === rule.id)) continue;
+      L.push('- **' + rule.id + '**：' + rule.basis + ' ' + rule.notConcluded);
+    }
+  }
+  L.push('');
+
+  L.push('## 九、建议');
   L.push('');
   const d = s.counts.deprecated || 0;
   const n = s.counts.not_approved || 0;
@@ -475,7 +579,7 @@ function renderMarkdown(summary) {
     L.push('算法维度未见需要整改的项。**这不等于合规**：见第七节未评估项。');
   }
   L.push('');
-  L.push('## 九、复现');
+  L.push('## 十、复现');
   L.push('');
   L.push('```bash');
   L.push('# 1) 生成 CBOM');
@@ -586,6 +690,8 @@ module.exports = {
   familyOf,
   collect,
   summarise,
+  externalConstraints,
+  EXTERNAL_CONSTRAINTS,
   renderMarkdown,
   scanPrivateKeyBlocks,
   cell,

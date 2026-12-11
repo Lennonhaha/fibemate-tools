@@ -158,7 +158,10 @@ test('a missing directory is reported as skipped instead of throwing', () => {
 test('every rule is evaluated, so a silent rule is visible as a row', () => {
   const dir = tree({ sshd_config: 'HostKeyAlgorithms mlkem768x25519-sha256\n' });
   const r = observe(dir);
-  assert.equal(r.observations.length, RULES.length);
+  assert.equal(r.observations.length, RULES.length + 4);
+  for (const rule of RULES) {
+    assert.ok(r.observations.some((o) => o.id === rule.id));
+  }
   assert.ok(r.observations.every((o) => typeof o.status === 'string'));
 });
 

@@ -309,3 +309,77 @@ test('the rendered report carries the three blocks and their verdicts', () => {
   assert.match(md, /## 七、未评估项（需人工确认）/);
   assert.match(md, /见第七节未评估项/);
 });
+
+// ── External constraint association (E-005) ──────────────────────────
+// These tests protect the qualifiers, not just the matches. A rule that
+// matches P-256 but drops "analyst interpretation" in its output would turn
+// an unverified reading into a claim we never made.
+
+const { externalConstraints, EXTERNAL_CONSTRAINTS } = require('../cbom-compliance.cjs');
+
+function curveComp(name, curve, ellipticCurve) {
+  return comp(name, {
+    cryptoProperties: {
+      algorithmProperties: { primitive: 'key-agree', curve: curve, ellipticCurve: ellipticCurve },
+    },
+  });
+}
+
+test('P-256 associates with the analyst interpretation and the reported 2027 trust change', () => {
+  const rows = collect(bom([curveComp('EC-P-256', 'P-256', 'nist/P-256')]));
+  const ext = externalConstraints(rows);
+  const ids = ext.map((e) => e.id);
+  assert.ok(ids.includes('EC-256-INTERPRETATION'));
+  assert.ok(ids.includes('CERT-TRUST-2027'));
+  const interp = ext.find((e) => e.id === 'EC-256-INTERPRETATION');
+  assert.equal(interp.evidence, '分析机构解读，非官方确认');
+  assert.match(interp.notConcluded, /不得写成/);
+  const trust = ext.find((e) => e.id === 'CERT-TRUST-2027');
+  assert.equal(trust.evidence, '媒体转述，官方公告未取得');
+});
+
+test('P-384 and P-521 associate only with the CNSA procurement exception', () => {
+  for (const [curve, enumName] of [['P-384', 'nist/P-384'], ['P-521', 'nist/P-521']]) {
+    const rows = collect(bom([curveComp('EC-' + curve, curve, enumName)]));
+    const ext = externalConstraints(rows);
+    assert.deepEqual(ext.map((e) => e.id), ['CNSA-20-PROCUREMENT'], curve);
+  }
+});
+
+test('a component with no recorded curve is never associated by curve rules', () => {
+  const rows = collect(bom([comp('ECDH')]));
+  assert.equal(rows[0].curve, '');
+  assert.equal(externalConstraints(rows).length, 0);
+});
+
+test('X25519 and Ed25519 get the interpretation label, not the P-256 certificate rule', () => {
+  for (const [name, enumName] of [['X25519', 'other/Curve25519'], ['EdDSA-Ed25519', 'other/Ed25519']]) {
+    const rows = collect(bom([curveComp(name, name === 'X25519' ? 'X25519' : 'Ed25519', enumName)]));
+    const ids = externalConstraints(rows).map((e) => e.id);
+    assert.ok(ids.includes('EC-256-INTERPRETATION'), name);
+    assert.ok(!ids.includes('CERT-TRUST-2027'), name);
+  }
+});
+
+test('PQC components carry Cloudflare 2027 as an official, scoped claim', () => {
+  const rows = collect(bom([comp('ML-KEM-768')]));
+  const ext = externalConstraints(rows);
+  assert.ok(ext.some((e) => e.id === 'PQC-2027-DEADLINE'));
+  const cf = ext.find((e) => e.id === 'PQC-2027-DEADLINE');
+  assert.equal(cf.evidence, '官方确认');
+  assert.match(cf.notConcluded, /不是行业统一截止期/);
+});
+
+test('every external constraint rule states a non-conclusion', () => {
+  for (const rule of EXTERNAL_CONSTRAINTS) {
+    assert.ok(rule.evidence && rule.basis && rule.notConcluded, rule.id);
+  }
+});
+
+test('the rendered report carries evidence levels next to each association', () => {
+  const s = summarise(bom([curveComp('EC-P-256', 'P-256', 'nist/P-256')]), {});
+  const md = renderMarkdown(s);
+  assert.match(md, /## 八、外部约束关联/);
+  assert.match(md, /分析机构解读，非官方确认/);
+  assert.match(md, /不得写成「NSA 宣布 P-256 不安全」/);
+});

@@ -85,6 +85,52 @@ rule. Without that measurement the rule stays an observation, however obvious it
 looks — "this configuration is wrong" is a much stronger claim than "this token is
 on this line", and only one of them has been measured here.
 
+### 1c. Two more reference rows: named algorithms and named curves
+
+The same reader also looks for names that carry external context, and prints that
+context next to the hit rather than in a separate document:
+
+- **Named NGCC candidates with public cryptanalysis.** A dependency manifest
+  (`package.json`, `requirements.txt`, `Cargo.toml`, `go.mod`) or a source file
+  that names `Origami` or `VDOO` produces a row citing the paper, the attack in
+  one line, the authors' cost figure, and the paper's own boundary. The cost is
+  labelled *authors, not reproduced* — this tool does not run the attack. Two
+  entries ship in `data/ngcc-attack-index.json`: ePrint 2026/2390 (Origami,
+  forgery from the public key alone) and ePrint 2026/2528 (VDOO, wedge estimate
+  for the 512-bit set). An entry records that a public structural attack exists;
+  it is not a verdict that the algorithm is broken in a given deployment.
+- **Curve names with dated constraints.** `P-256` / `secp256r1` / `prime256v1`
+  produces a row citing the constraints that name it, each with a date and a
+  scope: Chrome/Edge distrust of P-256 CA keys from 2027-03-15, CNSA 2.0
+  acquisition rules for U.S. NSS from 2027-01-01, and NIST IR 8547 deprecation
+  after 2030. `P-384` / `P-521` gets its own row and a note that a longer
+  classical curve is not a post-quantum answer. The constraint list lives in
+  `data/policy-constraints.json`.
+
+Both rows are observations. Neither can fail a build, and neither says the tree
+violates the cited rule — the reader cannot see the deployment, the certificate
+chain, or the procurement context that the rule actually governs.
+
+CBOM-level curve association (a scanned component whose `curve` is `P-256`) is a
+separate view: `cbom-compliance` section 8 already maps recorded curves to the
+same external statements and prints an evidence level per rule. The rows here
+answer the narrower question "does this file name the curve", for trees that
+have not been through `cbom-scan` yet.
+
+Two things travel with the answer rather than living in a document:
+
+- Every `not-observed` row carries a hint, in the JSON and in the printed output:
+  not found in the files read does not mean the algorithm is unused or disabled.
+- The P-256 row says what the rule governs — CA signing keys, not leaf
+  certificates — and prints the roadmap split: 2027-03-15 is the reported
+  deadline, while Mozilla's P-384 preference is a roadmap, not a deadline. The
+  Chrome/Edge entry is labelled `media-report` because the official announcement
+  was not obtained; until it is, every material says the same thing.
+
+The strings this section depends on are pinned by tests, not by review: deleting
+`authors, not reproduced` from the render, editing the VDOO id back to another
+paper, or dropping a `notConcluded` string each turns the suite red.
+
 ### Spec version
 
 `--spec` accepts `1.7` (default) and `1.6`. Both forms work:

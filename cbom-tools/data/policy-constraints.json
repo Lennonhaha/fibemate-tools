@@ -1,0 +1,38 @@
+{
+  "schema": "cbom-tools/policy-constraints@1",
+  "generated": "2026-12-11",
+  "disclaimer": "External constraints that change when a named curve stops being acceptable. Listed so an observation can cite a dated rule instead of an opinion. Dates and scopes are copied from the cited source; nothing here is a compliance verdict.",
+  "constraints": [
+    {
+      "id": "chrome-p256-ca-2027",
+      "date": "2027-03-15",
+      "summary": "Chrome and Edge intend to stop trusting CA signing keys that use ECDSA P-256; a site chaining to such a CA gets a full-page warning.",
+      "scope": "TLS certificate chains trusted by Chrome and Edge, at the CA signing key; leaf certificates are not the object of this rule",
+      "applies_to": "CA signing certificates (not leaf certificates)",
+      "evidence_level": "media-report, official announcement not obtained",
+      "source": "FreeBuf 2026-12-09 转述；Chrome/Edge 官方公告原文未取得，待核",
+      "roadmap_note": "The 2027-03-15 date is a binding deadline in the report. Mozilla has not set a date and only prioritises P-384; that is a roadmap, not a deadline.",
+      "trigger_tokens": ["P-256", "secp256r1", "prime256v1"]
+    },
+    {
+      "id": "cnsa2-acquisition-2027",
+      "date": "2027-01-01",
+      "summary": "CNSA 2.0 applies to new acquisitions for U.S. National Security Systems; its approved ECDSA/ECDH curves are P-384 and P-521, not P-256.",
+      "scope": "U.S. National Security Systems procurement; the NSA states it does not mandate these requirements outside NSS",
+      "applies_to": "new acquisitions for U.S. National Security Systems",
+      "evidence_level": "reported policy requirement",
+      "source": "NSA CNSA 2.0 FAQ and CNSSP 15 (2025)",
+      "trigger_tokens": ["P-256", "secp256r1", "prime256v1"]
+    },
+    {
+      "id": "nist-ir8547-2030",
+      "date": "2030-12-31",
+      "summary": "NIST IR 8547 deprecates RSA-2048, ECDSA/ECDH over 256-bit curves and other algorithms below 128-bit security after 2030, and disallows quantum-vulnerable public-key algorithms after 2035.",
+      "scope": "NIST standards and guidelines",
+      "applies_to": "algorithm use in NIST standards and guidelines",
+      "evidence_level": "official (final IR 8547)",
+      "source": "NIST IR 8547, final (2026)",
+      "trigger_tokens": ["P-256", "secp256r1", "prime256v1"]
+    }
+  ]
+}
