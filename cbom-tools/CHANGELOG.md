@@ -8,6 +8,15 @@ minor number moves for behaviour changes.
 
 ### Added
 
+- **`cbom-tools observations` — hybrid PQC names in local configuration.**
+  Reports `X25519MLKEM768` in TLS/Go configuration and
+  `mlkem768x25519-sha256` / `ssh-mldsa44-ed25519` in SSH configuration, with
+  file and line. Three states (`observed`, `not-observed`, `unclear`), because
+  "the token is not in the files I read" is not "the algorithm is off": a
+  runtime default or a `sshd -T` value is invisible here, and the output says
+  so. Commented lines and `-`/`!` exclusions are never counted as uses; an
+  exclusion is reported as an exclusion. No verdict, no red finding.
+
 - **CBOM minimum elements, P0.** Three of the twelve baseline elements, each
   with its own commit:
 
