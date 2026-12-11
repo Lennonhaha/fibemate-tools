@@ -28,6 +28,20 @@ minor number moves for behaviour changes.
   `origamiish` and `P-2560` from counting as hits. Both rows are observations:
   they cannot fail a build, and they do not say the tree violates the rule.
 
+- **`not-observed` carries its own hint, and the Chrome rule carries its level.**
+  A row that did not find the token now returns `hint` ("not found in the files
+  read does not mean the algorithm is unused or disabled") in JSON and in the
+  printed output, so a consumer cannot read the status alone. The P-256 row
+  states that the rule governs CA signing keys, not leaf certificates, and
+  separates the reported 2027-03-15 deadline from Mozilla's P-384 preference,
+  which is a roadmap. `chrome-p256-ca-2027` is labelled `media-report` because
+  the official announcement was not obtained, matching `CERT-TRUST-2027` in
+  `cbom-compliance`.
+
+  These strings are pinned by tests rather than by review: deleting
+  `authors, not reproduced`, editing the VDOO id to `2026/2178`, or dropping a
+  `notConcluded` string each turns the suite red.
+
 - **`cbom-compliance` — external constraint association (section 8 of the
   report).** Curves already recorded by the scanner (`EC-P-256` → `P-256` /
   `nist/P-256`, P-384 / P-521, X25519, Ed25519) are associated with four

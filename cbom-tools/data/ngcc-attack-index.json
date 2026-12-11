@@ -11,7 +11,7 @@
       "round": "round-1 public-key call",
       "candidate_ref": "sign-18",
       "attack": "Universal forgery from the public key alone: the submitted bilinear construction exposes a Rainbow-type central map, so the public key yields an equivalent secret key.",
-      "cost_claim": "About the cost of one verification (roughly 0.01 s at Origami-128).",
+      "cost_claim": "About the cost of one verification: 0.0107 s at Origami-128, and 0.577 / 2.73 / 5.16 s across the other three parameter sets (0.01-5 s overall).",
       "source": {
         "type": "eprint",
         "id": "2026/2390",
@@ -31,7 +31,7 @@
       "round": "submitted parameter sets",
       "candidate_ref": "sign-33",
       "attack": "Generalized-UOV wedge attack: keeping only the last oil space of the multilayer Rainbow construction yields a UOV instance; the intersection variant is the stronger of the two reported.",
-      "cost_claim": "2^379 gates estimated for the parameter set targeting 512-bit security (reconciliation variant: 2^432), about 133 bits below the claimed level.",
+      "cost_claim": "2^379 gates estimated for the parameter set targeting 512-bit security (reconciliation variant: 2^432), about 133 bits below the claimed level. Authors' model estimate, not reproduced.",
       "source": {
         "type": "eprint",
         "id": "2026/2528",

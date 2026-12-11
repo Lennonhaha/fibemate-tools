@@ -117,6 +117,20 @@ same external statements and prints an evidence level per rule. The rows here
 answer the narrower question "does this file name the curve", for trees that
 have not been through `cbom-scan` yet.
 
+Two things travel with the answer rather than living in a document:
+
+- Every `not-observed` row carries a hint, in the JSON and in the printed output:
+  not found in the files read does not mean the algorithm is unused or disabled.
+- The P-256 row says what the rule governs — CA signing keys, not leaf
+  certificates — and prints the roadmap split: 2027-03-15 is the reported
+  deadline, while Mozilla's P-384 preference is a roadmap, not a deadline. The
+  Chrome/Edge entry is labelled `media-report` because the official announcement
+  was not obtained; until it is, every material says the same thing.
+
+The strings this section depends on are pinned by tests, not by review: deleting
+`authors, not reproduced` from the render, editing the VDOO id back to another
+paper, or dropping a `notConcluded` string each turns the suite red.
+
 ### Spec version
 
 `--spec` accepts `1.7` (default) and `1.6`. Both forms work:

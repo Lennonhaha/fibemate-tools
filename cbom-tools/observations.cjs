@@ -282,6 +282,12 @@ function evidenceInFile(file, content, rule) {
 
 function describe(rule, status, evidence, excluded) {
   const row = { id: rule.id, question: rule.question, status, evidence, excluded };
+  // `not-observed` is a statement about the files read, not about the system.
+  // The hint travels with the row so a JSON consumer cannot read the status
+  // alone and conclude the algorithm is unused.
+  if (status === 'not-observed') {
+    row.hint = 'Not found in the files read. This does not mean the algorithm is unused or disabled.';
+  }
   if (rule.kind === 'attack') {
     row.algorithm = rule.entry.algorithm;
     row.attack = rule.entry.attack;
@@ -357,8 +363,12 @@ function render(result) {
     for (const c of o.constraints || []) {
       out.push('  constraint ' + c.id + ' (' + c.date + '): ' + c.summary);
       out.push('    scope: ' + c.scope);
+      if (c.applies_to) out.push('    applies to: ' + c.applies_to);
+      if (c.evidence_level) out.push('    evidence: ' + c.evidence_level);
+      if (c.roadmap_note) out.push('    roadmap: ' + c.roadmap_note);
     }
     if (o.note) out.push('  note: ' + o.note);
+    if (o.hint) out.push('  hint: ' + o.hint);
     for (const e of o.evidence) {
       out.push('  ' + e.file + ':' + e.line + (e.key ? ' (' + e.key + ')' : '') + ' ' + e.token);
     }
