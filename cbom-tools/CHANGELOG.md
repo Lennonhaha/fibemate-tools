@@ -7,6 +7,39 @@ minor number moves for behaviour changes.
 ## Unreleased
 
 ### Added
+- **`cbom-tools observations` — named algorithms with public cryptanalysis, and
+  named curves with dated constraints.** Two reference rows, same three states,
+  same "no verdict" rule.
+
+  - Names: `Origami` and `VDOO` are looked up in dependency manifests
+    (`package.json`, `requirements*.txt`, `Cargo.toml`, `go.mod`) and in source
+    text. A hit cites the paper (ePrint 2026/2390, ePrint 2026/2528), the attack
+    in one line, the authors' cost figure, and the paper's own boundary. The
+    cost is printed as *authors, not reproduced* — no attack is run here.
+  - Curves: `P-256` / `secp256r1` / `prime256v1` carries the dated constraints
+    that name it (Chrome/Edge 2027-03-15, CNSA 2.0 2027-01-01, NIST IR 8547
+    2030), each with its scope; `P-384` / `P-521` gets its own row plus a note
+    that a longer classical curve is not a post-quantum answer. Constraint
+    metadata lives in `data/policy-constraints.json`, which is now in `files[]`
+    so it ships with the package.
+
+  Manifests are read by name so a `.txt` requirement list is not skipped, and
+  `go.mod` is recognised without an extension. Word-boundary matching keeps
+  `origamiish` and `P-2560` from counting as hits. Both rows are observations:
+  they cannot fail a build, and they do not say the tree violates the rule.
+
+- **`cbom-compliance` — external constraint association (section 8 of the
+  report).** Curves already recorded by the scanner (`EC-P-256` → `P-256` /
+  `nist/P-256`, P-384 / P-521, X25519, Ed25519) are associated with four
+  external statements: the analyst interpretation of the NSA ECDH/ECDSA
+  inventory list, the reported 2027 ECDSA P-256 CA trust change, the CNSA 2.0
+  procurement preference for P-384 / P-521, and Cloudflare's official 2027
+  post-quantum target. Every association carries its evidence level in the
+  output, and every rule carries a `notConcluded` string that is printed with
+  it. Components with no recorded curve are never matched by a curve rule.
+  This is an association layer, not a verdict: it does not enter the three
+  judgements and does not change any bucket.
+
 - docs: `observations` states explicitly that its rules are reference observations,
   and that promotion to a finding requires a false-positive evaluation on a
   labelled baseline first.

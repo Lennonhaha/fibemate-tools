@@ -1,0 +1,47 @@
+{
+  "schema": "cbom-tools/ngcc-attack-index@1",
+  "generated": "2026-12-11",
+  "disclaimer": "Index of public cryptanalysis only. Every cost figure is the authors' estimate and is not reproduced by this tool. An entry records that a public structural attack exists; it does not say the algorithm is broken in every deployment, and it is not a verdict.",
+  "entries": [
+    {
+      "id": "ngcc-origami-sign-18",
+      "algorithm": "Origami",
+      "aliases": ["origami"],
+      "programme": "NGCC",
+      "round": "round-1 public-key call",
+      "candidate_ref": "sign-18",
+      "attack": "Universal forgery from the public key alone: the submitted bilinear construction exposes a Rainbow-type central map, so the public key yields an equivalent secret key.",
+      "cost_claim": "About the cost of one verification (roughly 0.01 s at Origami-128).",
+      "source": {
+        "type": "eprint",
+        "id": "2026/2390",
+        "title": "A Universal Forgery Attack on the Origami Signature Scheme from the Public Key Alone",
+        "url": "https://eprint.iacr.org/2026/2390",
+        "submitted": "2026-10-07",
+        "revised": "2026-11-11"
+      },
+      "boundary": "Authors' experiments cover all four submitted parameter sets and the official test vectors against the unmodified reference implementation. The designers acknowledged the forgery in September 2026 and announced an updated algorithm; this entry describes the round-1 submission only.",
+      "reproduced_here": false
+    },
+    {
+      "id": "ngcc-vdoo-sign-33",
+      "algorithm": "VDOO",
+      "aliases": ["vdoo"],
+      "programme": "NGCC",
+      "round": "submitted parameter sets",
+      "candidate_ref": "sign-33",
+      "attack": "Generalized-UOV wedge attack: keeping only the last oil space of the multilayer Rainbow construction yields a UOV instance; the intersection variant is the stronger of the two reported.",
+      "cost_claim": "2^379 gates estimated for the parameter set targeting 512-bit security (reconciliation variant: 2^432), about 133 bits below the claimed level.",
+      "source": {
+        "type": "eprint",
+        "id": "2026/2528",
+        "title": "Revisiting the Security of VDOO",
+        "url": "https://eprint.iacr.org/2026/2528",
+        "submitted": "2026-10-18",
+        "revised": "2026-11-11"
+      },
+      "boundary": "Estimate only: assumes semi-regular public polynomials in the truncated ring and generic rank for the output-space step. No full-size wedge computation or key recovery was performed. The authors report the effect on the 512-bit set; no claim is made here about the other sets.",
+      "reproduced_here": false
+    }
+  ]
+}
