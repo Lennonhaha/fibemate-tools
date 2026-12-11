@@ -1,9 +1,9 @@
 {
   "schema": "verifact-evidence/v1",
-  "generatedAt": "2026-12-11T12:37:26.759Z",
+  "generatedAt": "2026-12-11T12:49:15.985Z",
   "source": {
     "repository": "Lennonhaha/fibemate",
-    "commit": "e9ab51e0e5f34bc4a9819449d3caa2b9b0e98315",
+    "commit": "1804b5bc4f995a797aa684f06be8ebcbfce63130",
     "dirty": false
   },
   "verifier": {
@@ -13,7 +13,7 @@
   "numbers": {
     "docs": 308,
     "artifacts": 68158,
-    "claims": 1664,
+    "claims": 1665,
     "verified": 109,
     "drift": 0
   },
