@@ -45,7 +45,7 @@ const RULES = [
   },
 ];
 
-const SSHD_KEY = /^\s*([A-Za-z][A-Za-z0-9]*)\s+(.*)$/;
+const SSHD_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
 const COMMENT = /^\s*(?:#|;|\/\/)/;
 
 function isConfigCandidate(file) {
@@ -125,11 +125,23 @@ function classifyToken(line, token) {
   }
 }
 
+function isSpace(ch) {
+  return ch === ' ' || ch === '\t';
+}
+
+// Reads the directive name off a configuration line without a regex.
+// `^\s*(\w+)\s+(.*)$` is a trailing-anchor pattern on caller-supplied text —
+// the shape that backtracks badly on a long line of spaces — so the name is
+// taken by walking to the first space and validating it with an anchored,
+// single-quantifier test.
 function keyOf(line, rule) {
   if (!rule.keys) return null;
-  const m = SSHD_KEY.exec(line);
-  if (!m) return null;
-  const name = m[1];
+  const trimmed = line.trim();
+  let i = 0;
+  while (i < trimmed.length && !isSpace(trimmed[i])) i++;
+  if (i === 0) return null;
+  const name = trimmed.slice(0, i);
+  if (!SSHD_NAME.test(name)) return null;
   const hit = rule.keys.find((k) => k.toLowerCase() === name.toLowerCase());
   return hit || null;
 }
