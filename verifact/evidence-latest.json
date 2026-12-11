@@ -1,9 +1,9 @@
 {
   "schema": "verifact-evidence/v1",
-  "generatedAt": "2026-11-30T00:27:33.593Z",
+  "generatedAt": "2026-12-11T12:37:26.759Z",
   "source": {
     "repository": "Lennonhaha/fibemate",
-    "commit": "519db87a2c78f2a4a79ddffea09f5f3da53cc20b",
+    "commit": "e9ab51e0e5f34bc4a9819449d3caa2b9b0e98315",
     "dirty": false
   },
   "verifier": {
@@ -11,15 +11,15 @@
     "version": "0.2.5"
   },
   "numbers": {
-    "docs": 281,
-    "artifacts": 68109,
-    "claims": 1476,
-    "verified": 111,
+    "docs": 308,
+    "artifacts": 68158,
+    "claims": 1664,
+    "verified": 109,
     "drift": 0
   },
   "notes": [
     "Cross-repo numbers are measured on a full tree (fibemate + fibemate-core + pqc-hw-bench + lookingglass + TSA trees).",
-    "A checkout with a different artefact set yields a different 'verified' count, so this snapshot — not a live CI scan — is the reference for README.",
+    "A checkout with a different artefact set yields a different 'verified' count, so this snapshot is the reference for README, not a live CI scan.",
     "Refresh with: node scripts/check-docs-sync.cjs --refresh-evidence"
   ]
 }
