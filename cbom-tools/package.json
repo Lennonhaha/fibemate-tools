@@ -8,7 +8,8 @@
     "cbom-tools": "cli.cjs",
     "cbom-scan": "cbom-scan.cjs",
     "cbom-diff": "cbom-diff.js",
-    "cbom-compliance": "cbom-compliance.cjs"
+    "cbom-compliance": "cbom-compliance.cjs",
+    "cbom-observations": "observations.cjs"
   },
   "repository": {
     "type": "git",
@@ -37,6 +38,7 @@
     "registry-identifiers.cjs",
     "cbom-scan.cjs",
     "cbom-compliance.cjs",
+    "observations.cjs",
     "cbom-diff.js",
     "algo-metadata.json",
     "docs",

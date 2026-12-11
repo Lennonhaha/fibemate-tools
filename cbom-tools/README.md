@@ -48,6 +48,34 @@ npx cbom-tools scan --dir ./my-project --out cbom.json --spec 1.7
 
 `cbom-scan` is still installed as a standalone alias.
 
+### 1b. Observe hybrid PQC names in local configuration
+
+```
+npx cbom-tools observations ./my-project --json
+```
+
+This reader answers two narrow questions and nothing else: does a local
+configuration file name a hybrid key-exchange group (`X25519MLKEM768`), and
+does an SSH configuration name a hybrid key-exchange or host-key algorithm
+(`mlkem768x25519-sha256`, `ssh-mldsa44-ed25519`)? Each answer is one of three
+states:
+
+| State | Means |
+|---|---|
+| `observed` | the token appears on a line that puts it in force, with file and line |
+| `not-observed` | the token was not in the files read — **not** a statement that the algorithm is disabled |
+| `unclear` | no configuration file was in scope, so the question was never asked |
+
+Three deliberate refusals, all visible in the output: a commented line is not
+evidence; a token behind `-` or `!` is reported as *excluded*, not as enabled;
+and a token on a directive that does not carry it (a `Banner` line, say) is not
+an answer.
+
+**Scope limit.** This reads files on disk only. `sshd -T`, an OpenSSL provider
+loaded at run time, and a platform default that no file mentions are all out of
+scope, and there is a note in the output saying so. It reports names as found
+and makes no judgement about the security of any named algorithm.
+
 ### Spec version
 
 `--spec` accepts `1.7` (default) and `1.6`. Both forms work:
