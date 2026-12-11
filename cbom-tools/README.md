@@ -384,11 +384,11 @@ Until 0.2.7 a missing `--dir` printed an empty CBOM and exited 0. In a pipeline 
 ## Testing
 
 ```
-npm test              # 122 tests, Node built-in node:test
+npm test              # 353 tests (352 pass, 1 win32-only skip), Node built-in node:test
 npm run test:coverage # same suite, fails below the thresholds
 ```
 
-**Coverage: 96.5% lines / 97.4% functions / 86.6% branches**, measured over the five published source files (`cli.cjs`, `cbom-scan.cjs`, `cbom-diff.js`, `cbom-csv.cjs`, `algorithm-hierarchy.cjs`). CI enforces a floor of **90% lines, 90% functions, 80% branches**; the badge at the top reports the measured value, the gate is what makes it true tomorrow.
+**Coverage: 97.8% lines / 99.1% functions / 86.7% branches** (measured 2026-12-11 over the published source files; run `npm run test:coverage` for the current figures per file). CI enforces a floor of **90% lines, 90% functions, 80% branches**; the badge at the top reports the measured value, the gate is what makes it true tomorrow.
 
 What the suite covers:
 

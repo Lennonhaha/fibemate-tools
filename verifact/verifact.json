@@ -20,6 +20,11 @@
       "**/docs/pr-archive/**",
       "**/whitepaper-risk.md",
       "**/verifact/**",
+      "**/tmp/**",
+      "**/_trash*/**",
+      "**/_wt/**",
+      "**/docs/tla/states/**",
+      "**/.verifact/**",
       "docs/audit-log/**",
       "www/**",
       "p0_evidence_*/**",
@@ -111,6 +116,15 @@
     }
   ],
   "deny": [
+    { "file": "**/fibemate/docs/EFFECTIVENESS-AUDIT.md", "key": "run-runs", "kind": "count", "note": "false-bind-20261211: 44/34/10 是 GitHub Actions 的 90 天 run 数（ledger-ci / release-audit-ci / interop-matrix-ci），与 TVLA fixture ruler.json 的 protocol.runs 无关；真实证据是 Actions API 的 run 列表" },
+    { "file": "**/fibemate/docs/EFFECTIVENESS-AUDIT.md", "key": "runs", "kind": "count", "note": "false-bind-20261211: 同上一行，指 CI run 数；不是任何基准产物的字段" },
+    { "file": "**/fibemate/docs/research/tvla-ntt-negative-result.md", "key": "five-runs", "kind": "count", "note": "false-bind-20261211: \"3 runs x 5000 pairs\" 是 NTT 负结果的实验口径（三次重复），与 ruler-leak fixture 的 protocol.runs=2 是不同实验，不可互相校验" },
+    { "file": "**/fibemate/README.md", "key": "fdr-control", "kind": "count", "note": "false-bind-20261211: 3,072 tests 是 Falcon T12 的多重性检验数（1536 系数 × 2 对比），不是 TVLA fixture 的 control_max；真实证据是 falcon-keydecode-t12-report.md §2 与运行日志" },
+    { "file": "**/fibemate/docs/whitepaper-fibemate.md", "key": "group", "kind": "count", "note": "false-bind-20261211: 白皮书 20,000 samples/group 指 nightly TVLA 门禁预算 TVLA_TARGET_SAMPLES=20000（#908，nightly-phase2.yml），不是单测夹具 ruler-leak/target.json 的 5,000；夹具是回归用例，不是门禁预算" },
+    { "file": "**/fibemate/docs/research/falcon-keydecode-t12-report.md", "key": "runs", "kind": "kv", "note": "false-bind-20261211: Runs: 3 是 Falcon T12 的三次独立重复（seeds 20261130 + 7919*run），与 TVLA fixture protocol.runs 无关" },
+    { "file": "**/fibemate/docs/research/falcon-keydecode-t12-report.md", "key": "n-us", "kind": "measure", "note": "false-bind-20261211: 23.58 us 是 sigma_ship 均值（n=50,000），被模糊绑到 pqc-hw-bench JSON schema 的 minProperties=1；schema 不是测量产物" },
+    { "file": "**/fibemate/docs/research/falcon-keydecode-t12-report.md", "key": "vs", "kind": "measure", "note": "false-bind-20261211: -0.31 us 是 T12 §7 的 dmean（N=100k），与 hardware/README 的 0.02ns 是不同实验；真实证据是报告运行日志" },
+    { "file": "**/fibemate/docs/research/falcon-keydecode-t12-report.md", "key": "us-vs", "kind": "measure", "note": "false-bind-20261211: -0.21 us 同上，属 T12 §7 三次重复之一" },
     {
       "file": "**/fibemate/docs/engineering-notes.md",
       "key": "pass",
