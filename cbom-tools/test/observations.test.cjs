@@ -180,6 +180,26 @@ test('render prints the status, the location, and all three notes', () => {
   assert.match(text, /no statement about the security/);
 });
 
+test('a marker at the start of a line excludes the token', () => {
+  const rule = RULES.find((x) => x.id === 'hybrid-tls-group');
+  const { evidence, excluded } = evidenceInFile('a.cnf', '-X25519MLKEM768:X25519\n', rule);
+  assert.equal(evidence.length, 0);
+  assert.equal(excluded.length, 1);
+});
+
+test('one occurrence in force outvotes an exclusion on the same line', () => {
+  const rule = RULES.find((x) => x.id === 'hybrid-tls-group');
+  const { evidence, excluded } = evidenceInFile('a.cnf', 'Groups = X25519MLKEM768:-X25519MLKEM768\n', rule);
+  assert.equal(evidence.length, 1);
+  assert.equal(excluded.length, 0);
+});
+
+test('a hyphen inside a word is not an exclusion marker', () => {
+  const rule = RULES.find((x) => x.id === 'hybrid-tls-group');
+  const { evidence } = evidenceInFile('a.cnf', 'Groups = foo-X25519MLKEM768\n', rule);
+  assert.equal(evidence.length, 1);
+});
+
 test('render prints an exclusion as an exclusion', () => {
   const dir = tree({ 'openssl.cnf': 'Groups = -X25519MLKEM768:X25519\n' });
   const text = render(observe(dir));

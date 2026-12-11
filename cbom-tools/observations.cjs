@@ -90,6 +90,41 @@ function readCandidate(file, skipped) {
   }
 }
 
+// A token is excluded when the character immediately before it is `-` or `!`
+// and that marker starts the list item: at the start of the line, after
+// whitespace, or after a `,`/`:` separator. Written with indexOf and a
+// single-character test on purpose: a regex of the form `(?:^|[\s,:])[-!]token`
+// is an alternation whose first branch can match the empty string, which
+// CodeQL reads as a backtracking risk on attacker-supplied configuration text.
+function isNegatedAt(line, at) {
+  if (at === 0) return false;
+  const marker = line[at - 1];
+  if (marker !== '-' && marker !== '!') return false;
+  if (at - 1 === 0) return true;
+  const before = line[at - 2];
+  return before === ' ' || before === '\t' || before === ',' || before === ':';
+}
+
+function classifyToken(line, token) {
+  let from = 0;
+  let sawExcluded = false;
+  for (;;) {
+    const at = line.indexOf(token, from);
+    // No occurrence left. An excluded occurrence is reported as excluded rather
+    // than dropped, so the caller can see the token was there and neutralized.
+    if (at < 0) return sawExcluded ? 'excluded' : 'absent';
+    if (isNegatedAt(line, at)) {
+      sawExcluded = true;
+      from = at + token.length;
+      continue;
+    }
+    // One occurrence in force is enough: the same line may both exclude and
+    // list a token (`Groups = X25519MLKEM768:-X25519MLKEM768`), and the list
+    // entry is the one that decides.
+    return 'use';
+  }
+}
+
 function keyOf(line, rule) {
   if (!rule.keys) return null;
   const m = SSHD_KEY.exec(line);
@@ -115,11 +150,12 @@ function evidenceInFile(file, content, rule) {
       // A token on a line that starts some other directive is not an answer to
       // this question, and reporting it would be a false positive.
       if (rule.keys && !key) continue;
-      const negated = new RegExp('(?:^|[\\s,:])[-!]' + token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(line);
-      if (negated) {
+      const verdict = classifyToken(line, token);
+      if (verdict === 'excluded') {
         excluded.push({ file, line: i + 1, token });
         continue;
       }
+      if (verdict === 'absent') continue;
       evidence.push({ file, line: i + 1, key, token, text: line.trim() });
     }
   }
@@ -222,4 +258,4 @@ if (require.main === module) {
   process.exitCode = main(process.argv);
 }
 
-module.exports = { RULES, observe, render, isConfigCandidate, evidenceInFile, readCandidate, walk };
+module.exports = { RULES, observe, render, isConfigCandidate, evidenceInFile, readCandidate, walk, classifyToken, isNegatedAt };
