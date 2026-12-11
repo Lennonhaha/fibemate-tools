@@ -7,6 +7,28 @@ minor number moves for behaviour changes.
 ## Unreleased
 
 ### Added
+- **One source for the dated constraints.** `cbom-compliance` section 8 and the
+  `observations` curve rows now read the same `data/policy-constraints.json`
+  instead of each keeping a copy of the same facts. An entry names the label each
+  view prints (`ids`), so the 2027-03-15 trust change is `CERT-TRUST-2027` in the
+  report and `chrome-p256-ca-2027` in the reader. Editing a date in the JSON moves
+  both views; a test compares each view's output against the file, so a
+  re-inlined copy fails. The section 8 table also gained an effective-date column
+  so the date is visible, not only quoted inside prose.
+- **`test/pack-tarball.test.cjs` — the published tarball is the test subject.**
+  It packs, installs into an empty directory, then asks the installed CLI the
+  three questions (`observed` / `not-observed` / `unclear`) and checks that
+  `data/policy-constraints.json` and `data/ngcc-attack-index.json` are inside the
+  package. This is the regression test for the 0.2.1 tarball failure (a runtime
+  file missing from `files[]`), and for paths that only resolve when cwd is the
+  repo.
+- **`scripts/verify-gate-red.cjs` — prove a gate can fail.** Applies one exact
+  edit, requires the gate to exit non-zero, then restores the file and refuses to
+  report success unless the bytes match (`Buffer.compare === 0`). Exit codes:
+  `0` red-and-restored, `1` edit did not match exactly once, `2` gate stayed
+  green, `3` restore mismatch. Used this round to show the shared JSON is really
+  read: changing a non-conclusion string in the data turns
+  `test/cbom-compliance.test.cjs` red.
 - **`cbom-tools observations` — named algorithms with public cryptanalysis, and
   named curves with dated constraints.** Two reference rows, same three states,
   same "no verdict" rule.
