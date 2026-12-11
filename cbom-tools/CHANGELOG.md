@@ -7,6 +7,9 @@ minor number moves for behaviour changes.
 ## Unreleased
 
 ### Added
+- docs: `observations` states explicitly that its rules are reference observations,
+  and that promotion to a finding requires a false-positive evaluation on a
+  labelled baseline first.
 
 - **`cbom-tools observations` — hybrid PQC names in local configuration.**
   Reports `X25519MLKEM768` in TLS/Go configuration and

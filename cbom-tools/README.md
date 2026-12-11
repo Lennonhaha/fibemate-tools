@@ -76,6 +76,15 @@ loaded at run time, and a platform default that no file mentions are all out of
 scope, and there is a note in the output saying so. It reports names as found
 and makes no judgement about the security of any named algorithm.
 
+**These are reference observations, not findings.** They record whether a name is
+present, not whether a policy was violated, so they carry no severity and cannot
+fail a build. Promoting a rule from observation to finding is gated on a separate
+false-positive evaluation first: a labelled baseline of configurations that are
+known-compliant and known-non-compliant, with precision and recall reported per
+rule. Without that measurement the rule stays an observation, however obvious it
+looks — "this configuration is wrong" is a much stronger claim than "this token is
+on this line", and only one of them has been measured here.
+
 ### Spec version
 
 `--spec` accepts `1.7` (default) and `1.6`. Both forms work:
