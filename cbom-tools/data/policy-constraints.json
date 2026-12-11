@@ -1,38 +1,109 @@
 {
   "schema": "cbom-tools/policy-constraints@1",
   "generated": "2026-12-11",
-  "disclaimer": "External constraints that change when a named curve stops being acceptable. Listed so an observation can cite a dated rule instead of an opinion. Dates and scopes are copied from the cited source; nothing here is a compliance verdict.",
+  "disclaimer": "Single source for dated external constraints. Both cbom-compliance (CBOM-level) and observations (file-level) read this file; neither keeps its own copy. A constraint states a rule, its evidence level and its scope. Nothing here is a compliance verdict.",
   "constraints": [
     {
+      "id": "EC-256-INTERPRETATION",
+      "ids": { "compliance": "EC-256-INTERPRETATION" },
+      "consumers": ["compliance"],
+      "date": null,
+      "title": "256 位曲线被列入 NSA 资产梳理清单的解读范围",
+      "summary": "Analyst reading, not an NSA finding: the NSA inventory instruction names every ECDH/ECDSA curve except P-384 and P-521, which some read as covering 256-bit curves.",
+      "scope": "analysis, not an NSA finding",
+      "applies_to": "curves named in an ECDH/ECDSA inventory",
+      "evidence": "分析机构解读，非官方确认",
+      "evidence_level": "analyst interpretation, not official",
+      "source": "NSA 即时行动指南（经 FreeBuf 12-03 转述，原文未取得）；Valsorda 解读",
+      "basis": "NSA 指南要求标记「ECDH/ECDSA 场景下除 P-384、P-521 之外的曲线」。Valsorda 解读为指向 256 位曲线；NSA 未点名 P-256，未证实被攻破。",
+      "not_concluded": "不得写成「NSA 宣布 P-256 不安全」。这是资产梳理提示，不是风险判定。",
+      "trigger_tokens": [],
+      "match": {
+        "curves": ["P-256", "secp256r1", "prime256v1", "X25519", "Ed25519"],
+        "elliptic_curves": ["nist/P-256", "secg/secp256r1", "x962/prime256v1", "other/Curve25519", "other/Ed25519"],
+        "pqc": false
+      }
+    },
+    {
       "id": "chrome-p256-ca-2027",
+      "ids": { "compliance": "CERT-TRUST-2027" },
+      "consumers": ["observations", "compliance"],
       "date": "2027-03-15",
+      "title": "2027 年 ECDSA P-256 CA 证书信任变更",
       "summary": "Chrome and Edge intend to stop trusting CA signing keys that use ECDSA P-256; a site chaining to such a CA gets a full-page warning.",
       "scope": "TLS certificate chains trusted by Chrome and Edge, at the CA signing key; leaf certificates are not the object of this rule",
       "applies_to": "CA signing certificates (not leaf certificates)",
+      "evidence": "媒体转述，官方公告未取得",
       "evidence_level": "media-report, official announcement not obtained",
       "source": "FreeBuf 2026-12-09 转述；Chrome/Edge 官方公告原文未取得，待核",
+      "basis": "FreeBuf 12-09 转述：Chrome/Edge 自 2027-03-15 起不再信任 ECDSA P-256 CA 签发的证书；Microsoft 计划 2027-02-23 移除 P-256 根信任。",
+      "not_concluded": "官方原文未取得，日期标转述。不构成采购订单或投标资格。",
       "roadmap_note": "The 2027-03-15 date is a binding deadline in the report. Mozilla has not set a date and only prioritises P-384; that is a roadmap, not a deadline.",
-      "trigger_tokens": ["P-256", "secp256r1", "prime256v1"]
+      "trigger_tokens": ["P-256", "secp256r1", "prime256v1"],
+      "match": {
+        "curves": ["P-256", "secp256r1", "prime256v1"],
+        "elliptic_curves": ["nist/P-256", "secg/secp256r1", "x962/prime256v1"],
+        "pqc": false
+      }
     },
     {
       "id": "cnsa2-acquisition-2027",
+      "ids": { "compliance": "CNSA-20-PROCUREMENT" },
+      "consumers": ["observations", "compliance"],
       "date": "2027-01-01",
+      "title": "CNSA 2.0 采购门槛：优先 P-384 / P-521",
       "summary": "CNSA 2.0 applies to new acquisitions for U.S. National Security Systems; its approved ECDSA/ECDH curves are P-384 and P-521, not P-256.",
       "scope": "U.S. National Security Systems procurement; the NSA states it does not mandate these requirements outside NSS",
       "applies_to": "new acquisitions for U.S. National Security Systems",
+      "evidence": "转述的官方政策要求",
       "evidence_level": "reported policy requirement",
       "source": "NSA CNSA 2.0 FAQ and CNSSP 15 (2025)",
-      "trigger_tokens": ["P-256", "secp256r1", "prime256v1"]
+      "basis": "NSA 即时行动指南把 P-384 / P-521 列为 ECDH/ECDSA 场景的保留曲线，并要求采购方把 CNSA 2.0 纳入采购标准。",
+      "not_concluded": "列在此处表示「已在保留曲线集合内」，不表示已满足 CNSA 2.0 全部采购要求。",
+      "trigger_tokens": ["P-256", "secp256r1", "prime256v1"],
+      "match": {
+        "curves": ["P-256", "secp256r1", "prime256v1", "P-384", "secp384r1", "P-521", "secp521r1"],
+        "elliptic_curves": ["nist/P-256", "secg/secp256r1", "x962/prime256v1", "nist/P-384", "nist/P-521"],
+        "pqc": false
+      }
+    },
+    {
+      "id": "PQC-2027-DEADLINE",
+      "ids": { "compliance": "PQC-2027-DEADLINE" },
+      "consumers": ["compliance"],
+      "date": "2027-12-31",
+      "title": "Cloudflare 全面后量子目标 2027",
+      "summary": "Cloudflare moved its own fully-post-quantum target from 2029 to 2027. It is that operator's target, not an industry deadline.",
+      "scope": "Cloudflare's own service target",
+      "applies_to": "Cloudflare services",
+      "evidence": "官方确认",
+      "evidence_level": "official",
+      "source": "Cloudflare Project Quantum Leap, 2026-12-03 (body + JSON-LD)",
+      "basis": "Cloudflare 官方博客 2026-12-03 把全面后量子截止期从 2029 提前到 2027（正文 + JSON-LD 双证）。",
+      "not_concluded": "这是 Cloudflare 对自身的目标，不是行业统一截止期，也不是对我方的采购要求。",
+      "trigger_tokens": [],
+      "match": { "curves": [], "elliptic_curves": [], "pqc": true }
     },
     {
       "id": "nist-ir8547-2030",
+      "ids": { "observations": "nist-ir8547-2030" },
+      "consumers": ["observations"],
       "date": "2030-12-31",
+      "title": "NIST IR 8547 弃用 256 位曲线与 2035 禁用",
       "summary": "NIST IR 8547 deprecates RSA-2048, ECDSA/ECDH over 256-bit curves and other algorithms below 128-bit security after 2030, and disallows quantum-vulnerable public-key algorithms after 2035.",
       "scope": "NIST standards and guidelines",
       "applies_to": "algorithm use in NIST standards and guidelines",
+      "evidence": "标准文本（IR 8547 定稿）",
       "evidence_level": "official (final IR 8547)",
       "source": "NIST IR 8547, final (2026)",
-      "trigger_tokens": ["P-256", "secp256r1", "prime256v1"]
+      "basis": "IR 8547 规定 2030 年后弃用、2035 年后禁用；256 位曲线的弃用日期即 2030-12-31。",
+      "not_concluded": "这是标准侧的时间表，不表示当前资产已不合规，也不表示 2030 前无需迁移。",
+      "trigger_tokens": ["P-256", "secp256r1", "prime256v1"],
+      "match": {
+        "curves": ["P-256", "secp256r1", "prime256v1"],
+        "elliptic_curves": ["nist/P-256", "secg/secp256r1", "x962/prime256v1"],
+        "pqc": false
+      }
     }
   ]
 }

@@ -117,6 +117,20 @@ same external statements and prints an evidence level per rule. The rows here
 answer the narrower question "does this file name the curve", for trees that
 have not been through `cbom-scan` yet.
 
+### 1d. One file behind both views
+
+`cbom-compliance` section 8 and the curve rows above read the same
+`data/policy-constraints.json`. An entry carries the label each view prints
+(`ids`), so the same dated fact is `CERT-TRUST-2027` in the report and
+`chrome-p256-ca-2027` in the reader. Editing a date once moves both views; a
+test compares each view's output against the file, so re-inlining a copy turns
+red. The report now prints the effective date in its section 8 table as well.
+
+`test/pack-tarball.test.cjs` packs the tarball, installs it into an empty
+directory and asks the installed CLI all three states. That is what catches a
+file the code reads at runtime but `package.json` `files` does not ship — the
+0.2.1 failure mode, now enforced instead of remembered.
+
 Two things travel with the answer rather than living in a document:
 
 - Every `not-observed` row carries a hint, in the JSON and in the printed output:

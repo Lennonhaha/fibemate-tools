@@ -289,56 +289,56 @@ function summarise(bom, opts) {
 /**
  * External constraints keyed by the curve a component actually records.
  *
- * This is an association layer, not a risk verdict. Each entry states the
- * evidence level it is allowed to carry. The 256-bit interpretation is
+ * This is an association layer, not a risk verdict. The rules live in
+ * data/policy-constraints.json — one file read by both this module and
+ * observations.cjs, so a date is edited in exactly one place. Each entry states
+ * the evidence level it is allowed to carry. The 256-bit interpretation is
  * explicitly an analyst reading of the NSA inventory instruction, not an NSA
  * finding: the instruction names P-384/P-521 as the ones to keep and says
  * nothing about P-256 being broken. Shipping that distinction with the rule
  * is the whole point — a report that drops the qualifier becomes a claim we
  * did not verify.
  *
- * Sources recorded in research-internal/eval-log-20261211.md (E-005):
- *   official     — Cloudflare Project Quantum Leap, 2026-12-03, 2029 -> 2027.
- *   analyst      — Valsorda's reading of the NSA ECDH/ECDSA inventory list.
- *   reported     — Chrome/Edge 2027-03-15 P-256 CA trust change, via media.
+ * A rule's label can differ per view: the same dated fact is CERT-TRUST-2027
+ * to cbom-compliance and chrome-p256-ca-2027 to observations. `ids` records
+ * that mapping in the data rather than in two copies of the fact.
  */
-const EXTERNAL_CONSTRAINTS = [
-  {
-    id: 'EC-256-INTERPRETATION',
-    title: '256 位曲线被列入 NSA 资产梳理清单的解读范围',
-    evidence: '分析机构解读，非官方确认',
-    matches: (row) => /^(?:P-256|secp256r1|prime256v1|X25519|Ed25519)$/i.test(row.curve || '') ||
-      /^(?:nist\/P-256|secg\/secp256r1|x962\/prime256v1|other\/Curve25519|other\/Ed25519)$/i.test(row.ellipticCurve || ''),
-    basis: 'NSA 指南要求标记「ECDH/ECDSA 场景下除 P-384、P-521 之外的曲线」。Valsorda 解读为指向 256 位曲线；NSA 未点名 P-256，未证实被攻破。',
-    notConcluded: '不得写成「NSA 宣布 P-256 不安全」。这是资产梳理提示，不是风险判定。',
-  },
-  {
-    id: 'CERT-TRUST-2027',
-    title: '2027 年 ECDSA P-256 CA 证书信任变更',
-    evidence: '媒体转述，官方公告未取得',
-    matches: (row) => /^(?:P-256|secp256r1|prime256v1)$/i.test(row.curve || '') ||
-      /^(?:nist\/P-256|secg\/secp256r1|x962\/prime256v1)$/i.test(row.ellipticCurve || ''),
-    basis: 'FreeBuf 12-09 转述：Chrome/Edge 自 2027-03-15 起不再信任 ECDSA P-256 CA 签发的证书；Microsoft 计划 2027-02-23 移除 P-256 根信任。',
-    notConcluded: '官方原文未取得，日期标转述。不构成采购订单或投标资格。',
-  },
-  {
-    id: 'CNSA-20-PROCUREMENT',
-    title: 'CNSA 2.0 采购门槛：优先 P-384 / P-521',
-    evidence: '转述的官方政策要求',
-    matches: (row) => /^(?:P-384|P-521)$/i.test(row.curve || '') ||
-      /^(?:nist\/P-384|nist\/P-521)$/i.test(row.ellipticCurve || ''),
-    basis: 'NSA 即时行动指南把 P-384 / P-521 列为 ECDH/ECDSA 场景的保留曲线，并要求采购方把 CNSA 2.0 纳入采购标准。',
-    notConcluded: '列在此处表示「已在保留曲线集合内」，不表示已满足 CNSA 2.0 全部采购要求。',
-  },
-  {
-    id: 'PQC-2027-DEADLINE',
-    title: 'Cloudflare 全面后量子目标 2027',
-    evidence: '官方确认',
-    matches: (row) => !!row.pqc,
-    basis: 'Cloudflare 官方博客 2026-12-03 把全面后量子截止期从 2029 提前到 2027（正文 + JSON-LD 双证）。',
-    notConcluded: '这是 Cloudflare 对自身的目标，不是行业统一截止期，也不是对我方的采购要求。',
-  },
-];
+const POLICY_CONSTRAINTS_PATH = path.join(__dirname, 'data', 'policy-constraints.json');
+
+function loadPolicyConstraints(filePath) {
+  const from = filePath || POLICY_CONSTRAINTS_PATH;
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(from, 'utf8'));
+  } catch (err) {
+    throw new Error('cannot read ' + from + ': ' + err.message);
+  }
+  if (!parsed || !Array.isArray(parsed.constraints)) {
+    throw new Error(from + ': missing constraints[]');
+  }
+  return parsed.constraints;
+}
+
+function constraintMatches(match, row) {
+  if (!match) return false;
+  if (match.pqc && row.pqc) return true;
+  const curve = String(row.curve || '').toLowerCase();
+  const ec = String(row.ellipticCurve || '').toLowerCase();
+  const inList = (list, value) => Array.isArray(list) && value !== '' && list.some((x) => String(x).toLowerCase() === value);
+  return inList(match.curves, curve) || inList(match.elliptic_curves, ec);
+}
+
+const EXTERNAL_CONSTRAINTS = loadPolicyConstraints()
+  .filter((c) => (c.consumers || []).includes('compliance'))
+  .map((c) => ({
+    id: (c.ids && c.ids.compliance) || c.id,
+    title: c.title,
+    date: c.date || '',
+    evidence: c.evidence,
+    basis: c.basis,
+    notConcluded: c.not_concluded,
+    matches: (row) => constraintMatches(c.match, row),
+  }));
 
 /**
  * Associate recorded curves with external constraints. Returns one entry per
@@ -353,6 +353,7 @@ function externalConstraints(rows) {
       out.push({
         id: rule.id,
         title: rule.title,
+        date: rule.date,
         evidence: rule.evidence,
         component: row.name,
         curve: row.curve || row.ellipticCurve || '',
@@ -548,10 +549,10 @@ function renderMarkdown(summary) {
   } else {
     L.push('下表把资产实际记录的曲线与外部时间表/政策表述关联。**证据等级随行携带**：标「分析机构解读」或「媒体转述」的行不是官方确认，不得在对外材料中去掉限定词。');
     L.push('');
-    L.push('| 组件 | 记录的曲线 | 外部约束 | 证据等级 |');
-    L.push('| --- | --- | --- | --- |');
+    L.push('| 组件 | 记录的曲线 | 外部约束 | 生效日期 | 证据等级 |');
+    L.push('| --- | --- | --- | --- | --- |');
     for (const e of ext) {
-      L.push('| `' + cell(e.component) + '` | `' + cell(e.curve) + '` | ' + cell(e.title) + ' | ' + cell(e.evidence) + ' |');
+      L.push('| `' + cell(e.component) + '` | `' + cell(e.curve) + '` | ' + cell(e.title) + ' | ' + cell(e.date || '—') + ' | ' + cell(e.evidence) + ' |');
     }
     L.push('');
     for (const rule of EXTERNAL_CONSTRAINTS) {
@@ -692,6 +693,7 @@ module.exports = {
   summarise,
   externalConstraints,
   EXTERNAL_CONSTRAINTS,
+  loadPolicyConstraints,
   renderMarkdown,
   scanPrivateKeyBlocks,
   cell,
