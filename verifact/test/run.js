@@ -1420,6 +1420,34 @@ test('pendingArtifact: a drift is never relabelled as pending', async () => {
   assert.strictEqual(report.gate.failed, true, 'the gate must stay red');
 });
 
+// ---------- 跨版本 ctx 长度差分（社区实验，声明绑产物） ----------
+
+// 来源：openwitness.net/p/15250 的社区实验（经 eprint-2026-12-12.md 转述）：
+// liboqs 0.14/0.15 的 pq-crystals 接口与 0.16/0.17 的 mldsa-native 接口，
+// 在 ctx 长度 0/1/253/254/255 与 ML-DSA 44/65/87 上与 OpenSSL 3.5.9 字节一致。
+// 本用例只验证「15/15 这个声明能绑定到产物、改一个数必红」，不执行密码学代码。
+test('ctx 差分: 15/15 绑定产物，14/15 必判漂移（负控）', () => {
+  const os = require('os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'verifact-ctx-'));
+  const artPath = path.join(dir, 'ctx_matrix.json');
+  const writeArt = (ratio) => fs.writeFileSync(artPath, JSON.stringify({
+    ctx_differential: `byte-identical ${ratio} (ctx 0, 1, 253, 254, 255; ML-DSA 44, 65, 87; OpenSSL 3.5.9)`
+  }), 'utf8');
+  const cfg = { __cwd: dir, artifacts: { roots: ['.'], exclude: [], maxDepth: 2, maxFileBytes: 1e6, maxFiles: 10 } };
+  const text = 'ctx_differential 15/15 cases byte-identical（ctx 0, 1, 253, 254, 255；ML-DSA 44, 65, 87）。';
+  const claims = extractClaims(text, 'inline.md', { modules: MODULES });
+  const ratios = claims.filter((c) => c.kind === 'ratio');
+  assert.strictEqual(ratios.length, 1, '本行只应抽出一个比率声明；实际=' + ratios.map((c) => c.raw).join(','));
+
+  writeArt('15/15');
+  let index = buildIndex(collectArtifacts(cfg, MODULES));
+  assert.strictEqual(resolveClaim(ratios[0], index, { minScore: 0.45 }).status, 'verified', '15/15 应绑定到产物');
+
+  writeArt('14/15');
+  index = buildIndex(collectArtifacts(cfg, MODULES));
+  assert.strictEqual(resolveClaim(ratios[0], index, { minScore: 0.45 }).status, 'drift', '14/15 必须判漂移（负控）');
+});
+
 // ---------- 运行 ----------
 
 (async function main() {
