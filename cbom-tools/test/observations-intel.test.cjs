@@ -152,10 +152,13 @@ test('not-observed rows carry the "not the same as unused" hint', () => {
   assert.ok(render(observe(tree({ 'a.cfg': 'x = 1\n' }))).includes('hint: Not found in the files read'));
 });
 
-test('the Chrome rule is pinned as a media report with a roadmap split', () => {
+test('the Chrome rule is pinned as operator-confirmed with three dates', () => {
   const c = intelJson('policy-constraints.json').constraints.find((x) => x.id === 'chrome-p256-ca-2027');
-  assert.match(c.evidence_level, /^media-report/);
-  assert.match(c.source, /待核/);
+  assert.match(c.evidence_level, /^official/);
+  assert.match(c.source, /blog\.cloudflare\.com\/pq-your-domain/);
+  assert.match(c.basis, /2027-01-15/);
+  assert.match(c.basis, /2027-02-23/);
+  assert.match(c.basis, /2027-03-15/);
   assert.match(c.applies_to, /CA signing certificates/);
   assert.match(c.applies_to, /not leaf certificates/);
   assert.match(c.roadmap_note, /Mozilla .*roadmap, not a deadline/);
@@ -164,6 +167,6 @@ test('the Chrome rule is pinned as a media report with a roadmap split', () => {
 test('constraint render prints applies-to, evidence level and roadmap', () => {
   const text = render(observe(tree({ 'a.cnf': 'group = secp256r1\n' })));
   assert.ok(text.includes('applies to: CA signing certificates (not leaf certificates)'));
-  assert.ok(text.includes('evidence: media-report, official announcement not obtained'));
+  assert.ok(text.includes('evidence: official (operator blog)'));
   assert.ok(text.includes('roadmap: The 2027-03-15 date is a binding deadline'));
 });

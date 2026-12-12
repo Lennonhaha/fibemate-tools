@@ -1,6 +1,6 @@
 {
   "schema": "cbom-tools/policy-constraints@1",
-  "generated": "2026-12-11",
+  "generated": "2026-12-12",
   "disclaimer": "Single source for dated external constraints. Both cbom-compliance (CBOM-level) and observations (file-level) read this file; neither keeps its own copy. A constraint states a rule, its evidence level and its scope. Nothing here is a compliance verdict.",
   "constraints": [
     {
@@ -33,12 +33,12 @@
       "summary": "Chrome and Edge intend to stop trusting CA signing keys that use ECDSA P-256; a site chaining to such a CA gets a full-page warning.",
       "scope": "TLS certificate chains trusted by Chrome and Edge, at the CA signing key; leaf certificates are not the object of this rule",
       "applies_to": "CA signing certificates (not leaf certificates)",
-      "evidence": "媒体转述，官方公告未取得",
-      "evidence_level": "media-report, official announcement not obtained",
-      "source": "FreeBuf 2026-12-09 转述；Chrome/Edge 官方公告原文未取得，待核",
-      "basis": "FreeBuf 12-09 转述：Chrome/Edge 自 2027-03-15 起不再信任 ECDSA P-256 CA 签发的证书；Microsoft 计划 2027-02-23 移除 P-256 根信任。",
-      "not_concluded": "官方原文未取得，日期标转述。不构成采购订单或投标资格。",
-      "roadmap_note": "The 2027-03-15 date is a binding deadline in the report. Mozilla has not set a date and only prioritises P-384; that is a roadmap, not a deadline.",
+      "evidence": "运营方官方确认",
+      "evidence_level": "official (operator blog)",
+      "source": "Cloudflare blog 2026-12-11《Ahead of the deadline: How Cloudflare is upgrading your domain's cryptography》https://blog.cloudflare.com/pq-your-domain/",
+      "basis": "Cloudflare 官方博客 2026-12-11：① Cloudflare 托管的 P-256 CA 证书链将在 2027-01-15 前全部重签为 P-384（自定目标，非浏览器强制）；② Windows 自 2027-02-23 起不再信任 P-256 CA（根）证书；③ Chrome / Edge / Apple 自 2027-03-15 起拒绝含 P-256 CA 密钥的证书链。Cloudflare 同时明确 P-384 不是后量子算法。",
+      "not_concluded": "官方博客确认的是 Cloudflare 自身动作，以及对各浏览器/操作系统日期的转述。本规则不据此判定任何具体资产已不合规，也不构成采购或投标资格。",
+      "roadmap_note": "The 2027-03-15 date is a binding deadline in the report. 2027-01-15 is Cloudflare's own completion target (and Apple's CA-side cut-off); 2027-02-23 is the Windows trust-removal date. Mozilla has not set a date and only prioritises P-384; that is a roadmap, not a deadline.",
       "trigger_tokens": ["P-256", "secp256r1", "prime256v1"],
       "match": {
         "curves": ["P-256", "secp256r1", "prime256v1"],

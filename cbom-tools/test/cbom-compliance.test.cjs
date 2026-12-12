@@ -335,7 +335,7 @@ test('P-256 associates with the analyst interpretation and the reported 2027 tru
   assert.equal(interp.evidence, '分析机构解读，非官方确认');
   assert.match(interp.notConcluded, /不得写成/);
   const trust = ext.find((e) => e.id === 'CERT-TRUST-2027');
-  assert.equal(trust.evidence, '媒体转述，官方公告未取得');
+  assert.equal(trust.evidence, '运营方官方确认');
 });
 
 test('P-384 and P-521 associate only with the CNSA procurement exception', () => {

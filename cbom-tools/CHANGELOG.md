@@ -6,6 +6,15 @@ minor number moves for behaviour changes.
 
 ## Unreleased
 
+### Changed
+- **The P-256 trust rule is now operator-confirmed.** Cloudflare's 2026-12-11
+  post, *Ahead of the deadline: How Cloudflare is upgrading your domain's
+  cryptography*, upgrades `chrome-p256-ca-2027` / `CERT-TRUST-2027` from
+  `media-report` to `official (operator blog)`. It records three dates:
+  2027-01-15 (Cloudflare's own reissue target), 2027-02-23 (Windows distrust of
+  P-256 roots) and 2027-03-15 (Chrome / Edge / Apple reject P-256 CA chains).
+  `EC-256-INTERPRETATION` stays an analyst reading, not an NSA finding.
+
 ### Added
 - **One source for the dated constraints.** `cbom-compliance` section 8 and the
   `observations` curve rows now read the same `data/policy-constraints.json`
@@ -56,8 +65,8 @@ minor number moves for behaviour changes.
   printed output, so a consumer cannot read the status alone. The P-256 row
   states that the rule governs CA signing keys, not leaf certificates, and
   separates the reported 2027-03-15 deadline from Mozilla's P-384 preference,
-  which is a roadmap. `chrome-p256-ca-2027` is labelled `media-report` because
-  the official announcement was not obtained, matching `CERT-TRUST-2027` in
+  which is a roadmap. `chrome-p256-ca-2027` is labelled `official (operator
+  blog)` on the 2026-12-11 Cloudflare post, matching `CERT-TRUST-2027` in
   `cbom-compliance`.
 
   These strings are pinned by tests rather than by review: deleting
