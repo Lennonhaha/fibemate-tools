@@ -505,12 +505,27 @@ function parseCargoLock(text) {
   const raw = doc.package;
   const entries = Array.isArray(raw) ? raw : (isObject(raw) ? [raw] : []);
   const packages = [];
-  for (const entry of entries) {
-    if (!isObject(entry)) continue;
-    if (typeof entry.name !== 'string' || typeof entry.version !== 'string') continue;
+  const warnings = [];
+  entries.forEach((entry, index) => {
+    if (!isObject(entry)) {
+      warnings.push(`Skipped malformed package entry at index ${index}: not a table`);
+      return;
+    }
+    const hasName = typeof entry.name === 'string' && entry.name.length > 0;
+    const hasVersion = typeof entry.version === 'string' && entry.version.length > 0;
+    if (!hasName || !hasVersion) {
+      const missing = [];
+      if (!hasName) missing.push('name');
+      if (!hasVersion) missing.push('version');
+      warnings.push(`Skipped malformed package entry at index ${index}: missing ${missing.join('/')}`);
+      return;
+    }
     packages.push({ name: entry.name, version: entry.version });
+  });
+  if (raw !== undefined && !Array.isArray(raw) && !isObject(raw)) {
+    warnings.push('Cargo.lock: [package] is not an array of tables');
   }
-  return { packages };
+  return { packages, warnings };
 }
 
 function resolveWorkspaceInheritance(manifest, workspaceManifest, warnings) {
@@ -580,6 +595,10 @@ function walkCargoFiles(dir, root, manifests, lockfiles, warnings) {
       try {
         const lock = parseCargoLock(fs.readFileSync(full, 'utf8'));
         lock.path = rel;
+        for (const warning of lock.warnings) {
+          warnings.push(`${rel}: ${warning}`);
+        }
+        delete lock.warnings;
         lockfiles.push(lock);
       } catch (err) {
         warnings.push(`${rel}: ${err.message}`);

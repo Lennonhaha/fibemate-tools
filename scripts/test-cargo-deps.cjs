@@ -62,6 +62,16 @@ check('Cargo.lock: [[package]] keeps name/version only', () => {
   }
 });
 
+check('Cargo.lock: malformed package entries are warned about', () => {
+  const lock = parseCargoLock(
+    'version = 3\n\n[[package]]\nname = "ok"\nversion = "1.0.0"\n\n'
+    + '[[package]]\nname = "missing-version"\n',
+  );
+  assert.deepEqual(lock.packages, [{ name: 'ok', version: '1.0.0' }]);
+  assert.equal(lock.warnings.length, 1);
+  assert.match(lock.warnings[0], /missing version/);
+});
+
 check('project: workspace inheritance and target/ exclusion', () => {
   const root = path.join(__dirname, 'fixtures', 'cargo-project');
   const result = collectCargoProject(root);

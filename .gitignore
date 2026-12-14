@@ -41,3 +41,6 @@ verifact/*.tgz
 
 # Lake 构建产物
 undecryptable-prover/proof/.lake/
+# Generated cargo inventory samples; not golden fixtures
+sample.json
+scripts/sample-cargo-deps.json
