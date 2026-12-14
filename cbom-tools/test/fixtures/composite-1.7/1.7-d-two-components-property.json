@@ -1,0 +1,47 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:1a000000-0000-4000-8000-000000000004",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-10T01:10:00Z",
+    "tools": [{ "name": "fibemate-fixture", "version": "1.0.0", "vendor": "FIBEMATE" }]
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "name": "ML-KEM-768",
+      "bom-ref": "crypto:ml-kem-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "algorithmFamily": "ML-KEM",
+          "parameterSetIdentifier": "768",
+          "nistQuantumSecurityLevel": 3
+        }
+      },
+      "properties": [
+        { "name": "fibemate:hybridGroup", "value": "x25519+ml-kem-768" }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "name": "X25519",
+      "bom-ref": "crypto:x25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "algorithmFamily": "ECDH",
+
+          "ellipticCurve": "other/Curve25519",
+          "classicalSecurityLevel": 128
+        }
+      },
+      "properties": [
+        { "name": "fibemate:hybridGroup", "value": "x25519+ml-kem-768" }
+      ]
+    }
+  ]
+}

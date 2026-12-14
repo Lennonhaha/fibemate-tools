@@ -6,7 +6,97 @@ minor number moves for behaviour changes.
 
 ## Unreleased
 
+### Changed
+- **The P-256 trust rule is now operator-confirmed.** Cloudflare's 2026-12-11
+  post, *Ahead of the deadline: How Cloudflare is upgrading your domain's
+  cryptography*, upgrades `chrome-p256-ca-2027` / `CERT-TRUST-2027` from
+  `media-report` to `official (operator blog)`. It records three dates:
+  2027-01-15 (Cloudflare's own reissue target), 2027-02-23 (Windows distrust of
+  P-256 roots) and 2027-03-15 (Chrome / Edge / Apple reject P-256 CA chains).
+  `EC-256-INTERPRETATION` stays an analyst reading, not an NSA finding.
+
 ### Added
+- **One source for the dated constraints.** `cbom-compliance` section 8 and the
+  `observations` curve rows now read the same `data/policy-constraints.json`
+  instead of each keeping a copy of the same facts. An entry names the label each
+  view prints (`ids`), so the 2027-03-15 trust change is `CERT-TRUST-2027` in the
+  report and `chrome-p256-ca-2027` in the reader. Editing a date in the JSON moves
+  both views; a test compares each view's output against the file, so a
+  re-inlined copy fails. The section 8 table also gained an effective-date column
+  so the date is visible, not only quoted inside prose.
+- **`test/pack-tarball.test.cjs` — the published tarball is the test subject.**
+  It packs, installs into an empty directory, then asks the installed CLI the
+  three questions (`observed` / `not-observed` / `unclear`) and checks that
+  `data/policy-constraints.json` and `data/ngcc-attack-index.json` are inside the
+  package. This is the regression test for the 0.2.1 tarball failure (a runtime
+  file missing from `files[]`), and for paths that only resolve when cwd is the
+  repo.
+- **`scripts/verify-gate-red.cjs` — prove a gate can fail.** Applies one exact
+  edit, requires the gate to exit non-zero, then restores the file and refuses to
+  report success unless the bytes match (`Buffer.compare === 0`). Exit codes:
+  `0` red-and-restored, `1` edit did not match exactly once, `2` gate stayed
+  green, `3` restore mismatch. Used this round to show the shared JSON is really
+  read: changing a non-conclusion string in the data turns
+  `test/cbom-compliance.test.cjs` red.
+- **`cbom-tools observations` — named algorithms with public cryptanalysis, and
+  named curves with dated constraints.** Two reference rows, same three states,
+  same "no verdict" rule.
+
+  - Names: `Origami` and `VDOO` are looked up in dependency manifests
+    (`package.json`, `requirements*.txt`, `Cargo.toml`, `go.mod`) and in source
+    text. A hit cites the paper (ePrint 2026/2390, ePrint 2026/2528), the attack
+    in one line, the authors' cost figure, and the paper's own boundary. The
+    cost is printed as *authors, not reproduced* — no attack is run here.
+  - Curves: `P-256` / `secp256r1` / `prime256v1` carries the dated constraints
+    that name it (Chrome/Edge 2027-03-15, CNSA 2.0 2027-01-01, NIST IR 8547
+    2030), each with its scope; `P-384` / `P-521` gets its own row plus a note
+    that a longer classical curve is not a post-quantum answer. Constraint
+    metadata lives in `data/policy-constraints.json`, which is now in `files[]`
+    so it ships with the package.
+
+  Manifests are read by name so a `.txt` requirement list is not skipped, and
+  `go.mod` is recognised without an extension. Word-boundary matching keeps
+  `origamiish` and `P-2560` from counting as hits. Both rows are observations:
+  they cannot fail a build, and they do not say the tree violates the rule.
+
+- **`not-observed` carries its own hint, and the Chrome rule carries its level.**
+  A row that did not find the token now returns `hint` ("not found in the files
+  read does not mean the algorithm is unused or disabled") in JSON and in the
+  printed output, so a consumer cannot read the status alone. The P-256 row
+  states that the rule governs CA signing keys, not leaf certificates, and
+  separates the reported 2027-03-15 deadline from Mozilla's P-384 preference,
+  which is a roadmap. `chrome-p256-ca-2027` is labelled `official (operator
+  blog)` on the 2026-12-11 Cloudflare post, matching `CERT-TRUST-2027` in
+  `cbom-compliance`.
+
+  These strings are pinned by tests rather than by review: deleting
+  `authors, not reproduced`, editing the VDOO id to `2026/2178`, or dropping a
+  `notConcluded` string each turns the suite red.
+
+- **`cbom-compliance` — external constraint association (section 8 of the
+  report).** Curves already recorded by the scanner (`EC-P-256` → `P-256` /
+  `nist/P-256`, P-384 / P-521, X25519, Ed25519) are associated with four
+  external statements: the analyst interpretation of the NSA ECDH/ECDSA
+  inventory list, the reported 2027 ECDSA P-256 CA trust change, the CNSA 2.0
+  procurement preference for P-384 / P-521, and Cloudflare's official 2027
+  post-quantum target. Every association carries its evidence level in the
+  output, and every rule carries a `notConcluded` string that is printed with
+  it. Components with no recorded curve are never matched by a curve rule.
+  This is an association layer, not a verdict: it does not enter the three
+  judgements and does not change any bucket.
+
+- docs: `observations` states explicitly that its rules are reference observations,
+  and that promotion to a finding requires a false-positive evaluation on a
+  labelled baseline first.
+
+- **`cbom-tools observations` — hybrid PQC names in local configuration.**
+  Reports `X25519MLKEM768` in TLS/Go configuration and
+  `mlkem768x25519-sha256` / `ssh-mldsa44-ed25519` in SSH configuration, with
+  file and line. Three states (`observed`, `not-observed`, `unclear`), because
+  "the token is not in the files I read" is not "the algorithm is off": a
+  runtime default or a `sshd -T` value is invisible here, and the output says
+  so. Commented lines and `-`/`!` exclusions are never counted as uses; an
+  exclusion is reported as an exclusion. No verdict, no red finding.
 
 - **CBOM minimum elements, P0.** Three of the twelve baseline elements, each
   with its own commit:

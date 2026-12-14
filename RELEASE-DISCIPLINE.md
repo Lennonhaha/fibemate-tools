@@ -51,6 +51,15 @@ A gate that cannot go red is decoration. Two cases, same lesson:
 Corollary: every new assertion ships with the mutation that should break it. If
 you cannot name an input that turns it red, it is a comment with `assert()`.
 
+Mechanism: `node scripts/verify-gate-red.cjs --file <path> --from <text>
+--to <text> --expect "<gate command>" [--cwd <dir>]`. It applies exactly one
+edit, requires the gate to exit non-zero, restores the file from the bytes it
+read, and refuses to report success unless `Buffer.compare` against those bytes
+is 0. Exit `2` means the gate stayed green (it does not guard the property);
+exit `3` means the restore did not match and the tree needs a human. Reporting
+only "mutation failed red" without the restore check is how a verification pass
+leaves a repository modified.
+
 ## 3. A suite full of SKIPs proves nothing
 
 The mutation suite reported `SKIP` when a mutation no longer applied. One had

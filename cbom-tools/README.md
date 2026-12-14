@@ -48,6 +48,106 @@ npx cbom-tools scan --dir ./my-project --out cbom.json --spec 1.7
 
 `cbom-scan` is still installed as a standalone alias.
 
+### 1b. Observe hybrid PQC names in local configuration
+
+```
+npx cbom-tools observations ./my-project --json
+```
+
+This reader answers two narrow questions and nothing else: does a local
+configuration file name a hybrid key-exchange group (`X25519MLKEM768`), and
+does an SSH configuration name a hybrid key-exchange or host-key algorithm
+(`mlkem768x25519-sha256`, `ssh-mldsa44-ed25519`)? Each answer is one of three
+states:
+
+| State | Means |
+|---|---|
+| `observed` | the token appears on a line that puts it in force, with file and line |
+| `not-observed` | the token was not in the files read — **not** a statement that the algorithm is disabled |
+| `unclear` | no configuration file was in scope, so the question was never asked |
+
+Three deliberate refusals, all visible in the output: a commented line is not
+evidence; a token behind `-` or `!` is reported as *excluded*, not as enabled;
+and a token on a directive that does not carry it (a `Banner` line, say) is not
+an answer.
+
+**Scope limit.** This reads files on disk only. `sshd -T`, an OpenSSL provider
+loaded at run time, and a platform default that no file mentions are all out of
+scope, and there is a note in the output saying so. It reports names as found
+and makes no judgement about the security of any named algorithm.
+
+**These are reference observations, not findings.** They record whether a name is
+present, not whether a policy was violated, so they carry no severity and cannot
+fail a build. Promoting a rule from observation to finding is gated on a separate
+false-positive evaluation first: a labelled baseline of configurations that are
+known-compliant and known-non-compliant, with precision and recall reported per
+rule. Without that measurement the rule stays an observation, however obvious it
+looks — "this configuration is wrong" is a much stronger claim than "this token is
+on this line", and only one of them has been measured here.
+
+### 1c. Two more reference rows: named algorithms and named curves
+
+The same reader also looks for names that carry external context, and prints that
+context next to the hit rather than in a separate document:
+
+- **Named NGCC candidates with public cryptanalysis.** A dependency manifest
+  (`package.json`, `requirements.txt`, `Cargo.toml`, `go.mod`) or a source file
+  that names `Origami` or `VDOO` produces a row citing the paper, the attack in
+  one line, the authors' cost figure, and the paper's own boundary. The cost is
+  labelled *authors, not reproduced* — this tool does not run the attack. Two
+  entries ship in `data/ngcc-attack-index.json`: ePrint 2026/2390 (Origami,
+  forgery from the public key alone) and ePrint 2026/2528 (VDOO, wedge estimate
+  for the 512-bit set). An entry records that a public structural attack exists;
+  it is not a verdict that the algorithm is broken in a given deployment.
+- **Curve names with dated constraints.** `P-256` / `secp256r1` / `prime256v1`
+  produces a row citing the constraints that name it, each with a date and a
+  scope: Windows distrust of P-256 roots from 2027-02-23, Chrome/Edge/Apple
+  rejection of P-256 CA chains from 2027-03-15, Cloudflare's own reissue target
+  2027-01-15, CNSA 2.0
+  acquisition rules for U.S. NSS from 2027-01-01, and NIST IR 8547 deprecation
+  after 2030. `P-384` / `P-521` gets its own row and a note that a longer
+  classical curve is not a post-quantum answer. The constraint list lives in
+  `data/policy-constraints.json`.
+
+Both rows are observations. Neither can fail a build, and neither says the tree
+violates the cited rule — the reader cannot see the deployment, the certificate
+chain, or the procurement context that the rule actually governs.
+
+CBOM-level curve association (a scanned component whose `curve` is `P-256`) is a
+separate view: `cbom-compliance` section 8 already maps recorded curves to the
+same external statements and prints an evidence level per rule. The rows here
+answer the narrower question "does this file name the curve", for trees that
+have not been through `cbom-scan` yet.
+
+### 1d. One file behind both views
+
+`cbom-compliance` section 8 and the curve rows above read the same
+`data/policy-constraints.json`. An entry carries the label each view prints
+(`ids`), so the same dated fact is `CERT-TRUST-2027` in the report and
+`chrome-p256-ca-2027` in the reader. Editing a date once moves both views; a
+test compares each view's output against the file, so re-inlining a copy turns
+red. The report now prints the effective date in its section 8 table as well.
+
+`test/pack-tarball.test.cjs` packs the tarball, installs it into an empty
+directory and asks the installed CLI all three states. That is what catches a
+file the code reads at runtime but `package.json` `files` does not ship — the
+0.2.1 failure mode, now enforced instead of remembered.
+
+Two things travel with the answer rather than living in a document:
+
+- Every `not-observed` row carries a hint, in the JSON and in the printed output:
+  not found in the files read does not mean the algorithm is unused or disabled.
+- The P-256 row says what the rule governs — CA signing keys, not leaf
+  certificates — and keeps the roadmap split: 2027-03-15 is the reported
+  browser deadline, while Mozilla's P-384 preference is a roadmap, not a
+  deadline. The Chrome/Edge entry is labelled `official (operator blog)` on
+  Cloudflare's 2026-12-11 post, which also records 2027-01-15 as Cloudflare's
+  own reissue target and 2027-02-23 as the Windows trust-removal date.
+
+The strings this section depends on are pinned by tests, not by review: deleting
+`authors, not reproduced` from the render, editing the VDOO id back to another
+paper, or dropping a `notConcluded` string each turns the suite red.
+
 ### Spec version
 
 `--spec` accepts `1.7` (default) and `1.6`. Both forms work:
@@ -287,11 +387,11 @@ Until 0.2.7 a missing `--dir` printed an empty CBOM and exited 0. In a pipeline 
 ## Testing
 
 ```
-npm test              # 122 tests, Node built-in node:test
+npm test              # 354 tests (353 pass, 1 win32-only skip), Node built-in node:test
 npm run test:coverage # same suite, fails below the thresholds
 ```
 
-**Coverage: 96.5% lines / 97.4% functions / 86.6% branches**, measured over the five published source files (`cli.cjs`, `cbom-scan.cjs`, `cbom-diff.js`, `cbom-csv.cjs`, `algorithm-hierarchy.cjs`). CI enforces a floor of **90% lines, 90% functions, 80% branches**; the badge at the top reports the measured value, the gate is what makes it true tomorrow.
+**Coverage: 97.8% lines / 99.1% functions / 86.7% branches** (measured 2026-12-11 over the published source files; run `npm run test:coverage` for the current figures per file). CI enforces a floor of **90% lines, 90% functions, 80% branches**; the badge at the top reports the measured value, the gate is what makes it true tomorrow.
 
 What the suite covers:
 

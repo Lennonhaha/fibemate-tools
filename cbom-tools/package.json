@@ -8,7 +8,8 @@
     "cbom-tools": "cli.cjs",
     "cbom-scan": "cbom-scan.cjs",
     "cbom-diff": "cbom-diff.js",
-    "cbom-compliance": "cbom-compliance.cjs"
+    "cbom-compliance": "cbom-compliance.cjs",
+    "cbom-observations": "observations.cjs"
   },
   "repository": {
     "type": "git",
@@ -37,12 +38,14 @@
     "registry-identifiers.cjs",
     "cbom-scan.cjs",
     "cbom-compliance.cjs",
+    "observations.cjs",
     "cbom-diff.js",
     "algo-metadata.json",
     "docs",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "data"
   ],
   "scripts": {
     "test": "node --test",
@@ -55,6 +58,6 @@
   },
   "overrides": {
     "glob": "^14.0.6",
-    "minimatch": "^11.0.9"
+    "minimatch": "^11.0.10"
   }
 }

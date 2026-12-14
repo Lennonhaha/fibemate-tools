@@ -22,6 +22,7 @@ const COMMANDS = {
   scan: 'cbom-scan.cjs',
   diff: 'cbom-diff.js',
   compliance: 'cbom-compliance.cjs',
+  observations: 'observations.cjs',
 };
 
 function usage() {
@@ -33,10 +34,11 @@ Usage:
   cbom-tools diff <old.json> <new.json> [--json]  diff two CBOMs
   cbom-tools compliance --bom <json> [--dir <path>] [--out <file>]
                                                   turn a CBOM into a 密评 self-check report
+  cbom-tools observations <dir> [--json]          report hybrid PQC names in local config
   cbom-tools --version
   cbom-tools --help
 
-Aliases installed alongside: cbom-scan, cbom-diff, cbom-compliance.
+Aliases installed alongside: cbom-scan, cbom-diff, cbom-compliance, cbom-observations.
 Zero external dependencies. Pure Node.js.`);
 }
 

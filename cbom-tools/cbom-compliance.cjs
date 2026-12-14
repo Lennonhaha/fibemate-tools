@@ -156,6 +156,10 @@ function collect(bom) {
       truncatedAt: (c.properties || []).filter((p) => p && p.name === 'fibemate:occurrenceCountAtLeast')
         .map((p) => Number(p.value))[0] || null,
       methods,
+      // Read the curve as recorded by the scanner. A missing curve stays
+      // missing: we never infer one from the algorithm family name here.
+      curve: (props.algorithmProperties && props.algorithmProperties.curve) || '',
+      ellipticCurve: (props.algorithmProperties && props.algorithmProperties.ellipticCurve) || '',
     });
   }
   rows.sort((a, b) => (a.bucket === b.bucket ? a.name.localeCompare(b.name) : a.bucket.localeCompare(b.bucket)));
@@ -268,6 +272,7 @@ function summarise(bom, opts) {
     rows,
     counts,
     occurrences,
+    externalConstraints: externalConstraints(rows),
     pem: options.pem
       ? {
         root: options.redact ? REDACTED : options.pem.root,
@@ -279,6 +284,85 @@ function summarise(bom, opts) {
       }
       : null,
   };
+}
+
+/**
+ * External constraints keyed by the curve a component actually records.
+ *
+ * This is an association layer, not a risk verdict. The rules live in
+ * data/policy-constraints.json — one file read by both this module and
+ * observations.cjs, so a date is edited in exactly one place. Each entry states
+ * the evidence level it is allowed to carry. The 256-bit interpretation is
+ * explicitly an analyst reading of the NSA inventory instruction, not an NSA
+ * finding: the instruction names P-384/P-521 as the ones to keep and says
+ * nothing about P-256 being broken. Shipping that distinction with the rule
+ * is the whole point — a report that drops the qualifier becomes a claim we
+ * did not verify.
+ *
+ * A rule's label can differ per view: the same dated fact is CERT-TRUST-2027
+ * to cbom-compliance and chrome-p256-ca-2027 to observations. `ids` records
+ * that mapping in the data rather than in two copies of the fact.
+ */
+const POLICY_CONSTRAINTS_PATH = path.join(__dirname, 'data', 'policy-constraints.json');
+
+function loadPolicyConstraints(filePath) {
+  const from = filePath || POLICY_CONSTRAINTS_PATH;
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(from, 'utf8'));
+  } catch (err) {
+    throw new Error('cannot read ' + from + ': ' + err.message);
+  }
+  if (!parsed || !Array.isArray(parsed.constraints)) {
+    throw new Error(from + ': missing constraints[]');
+  }
+  return parsed.constraints;
+}
+
+function constraintMatches(match, row) {
+  if (!match) return false;
+  if (match.pqc && row.pqc) return true;
+  const curve = String(row.curve || '').toLowerCase();
+  const ec = String(row.ellipticCurve || '').toLowerCase();
+  const inList = (list, value) => Array.isArray(list) && value !== '' && list.some((x) => String(x).toLowerCase() === value);
+  return inList(match.curves, curve) || inList(match.elliptic_curves, ec);
+}
+
+const EXTERNAL_CONSTRAINTS = loadPolicyConstraints()
+  .filter((c) => (c.consumers || []).includes('compliance'))
+  .map((c) => ({
+    id: (c.ids && c.ids.compliance) || c.id,
+    title: c.title,
+    date: c.date || '',
+    evidence: c.evidence,
+    basis: c.basis,
+    notConcluded: c.not_concluded,
+    matches: (row) => constraintMatches(c.match, row),
+  }));
+
+/**
+ * Associate recorded curves with external constraints. Returns one entry per
+ * matched (constraint, component name) pair. Components with no recorded
+ * curve are never matched by curve-based rules — silence stays silence.
+ */
+function externalConstraints(rows) {
+  const out = [];
+  for (const rule of EXTERNAL_CONSTRAINTS) {
+    for (const row of rows) {
+      if (!rule.matches(row)) continue;
+      out.push({
+        id: rule.id,
+        title: rule.title,
+        date: rule.date,
+        evidence: rule.evidence,
+        component: row.name,
+        curve: row.curve || row.ellipticCurve || '',
+        basis: rule.basis,
+        notConcluded: rule.notConcluded,
+      });
+    }
+  }
+  return out;
 }
 
 /**
@@ -457,7 +541,28 @@ function renderMarkdown(summary) {
   L.push('| 非 PEM 形式的硬编码密钥 | 检测规则只覆盖 PEM 块 | 代码审计 + 密钥管理系统盘点 |');
   L.push('');
 
-  L.push('## 八、建议');
+  L.push('## 八、外部约束关联（只关联，不判定）');
+  L.push('');
+  const ext = s.externalConstraints || [];
+  if (!ext.length) {
+    L.push('本 CBOM 未记录可关联的曲线或 PQC 组件。没有记录不等于没有使用——曲线缺失时不做猜测，见第七节。');
+  } else {
+    L.push('下表把资产实际记录的曲线与外部时间表/政策表述关联。**证据等级随行携带**：标「分析机构解读」或「媒体转述」的行不是官方确认，不得在对外材料中去掉限定词。');
+    L.push('');
+    L.push('| 组件 | 记录的曲线 | 外部约束 | 生效日期 | 证据等级 |');
+    L.push('| --- | --- | --- | --- | --- |');
+    for (const e of ext) {
+      L.push('| `' + cell(e.component) + '` | `' + cell(e.curve) + '` | ' + cell(e.title) + ' | ' + cell(e.date || '—') + ' | ' + cell(e.evidence) + ' |');
+    }
+    L.push('');
+    for (const rule of EXTERNAL_CONSTRAINTS) {
+      if (!ext.some((e) => e.id === rule.id)) continue;
+      L.push('- **' + rule.id + '**：' + rule.basis + ' ' + rule.notConcluded);
+    }
+  }
+  L.push('');
+
+  L.push('## 九、建议');
   L.push('');
   const d = s.counts.deprecated || 0;
   const n = s.counts.not_approved || 0;
@@ -475,7 +580,7 @@ function renderMarkdown(summary) {
     L.push('算法维度未见需要整改的项。**这不等于合规**：见第七节未评估项。');
   }
   L.push('');
-  L.push('## 九、复现');
+  L.push('## 十、复现');
   L.push('');
   L.push('```bash');
   L.push('# 1) 生成 CBOM');
@@ -586,6 +691,9 @@ module.exports = {
   familyOf,
   collect,
   summarise,
+  externalConstraints,
+  EXTERNAL_CONSTRAINTS,
+  loadPolicyConstraints,
   renderMarkdown,
   scanPrivateKeyBlocks,
   cell,
