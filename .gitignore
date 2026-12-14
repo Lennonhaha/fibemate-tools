@@ -8,6 +8,9 @@ venv/
 # Rust
 target/
 **/target/
+# Keep the intentional cargo fixture's fake target/ tree (used to prove traversal skips it).
+!scripts/fixtures/cargo-project/target/
+!scripts/fixtures/cargo-project/target/**
 
 # Tool artifacts
 node_modules/
