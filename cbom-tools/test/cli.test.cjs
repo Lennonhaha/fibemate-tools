@@ -153,6 +153,15 @@ test('场景 4 超大目录：800 个源文件，命中封顶 50 条，node_modu
     '单算法 occurrences 应封顶在 MAX_OCC_PER_ALGO=50');
   assert.ok(ms < 15000, `800 文件扫描应在 15s 内完成，实际 ${ms}ms`);
 });
+test('scenario 4b: target/ is skipped during traversal', () => {
+  const dir = mk('target-skip', {
+    'src/test.js': "const crypto = require('crypto');\ncrypto.createHash('sha-256');",
+    'target/test.js': "const crypto = require('crypto');\ncrypto.createHash('sha-512');",
+  });
+  const cbom = scanDir(dir);
+  assert.deepStrictEqual(cbom.components.map(c => c.name), ['SHA-256']);
+});
+
 
 test('场景 5 不可达目录：优雅跳过，不崩', () => {
   const dir = mk('unreachable', { 'ok.js': "const crypto = require('crypto');\ncrypto.createHash('sha-256');" });
