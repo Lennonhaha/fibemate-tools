@@ -230,7 +230,7 @@ const DEFAULT_RULES = {
   ],
 };
 
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', '.cache']);
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', '.cache', 'target']);
 // Extensions that hold crypto call sites or crypto *names as data*.
 //
 // The first version stopped at the JavaScript/TypeScript/C/Python set that
