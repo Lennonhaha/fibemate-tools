@@ -1448,6 +1448,57 @@ test('ctx 差分: 15/15 绑定产物，14/15 必判漂移（负控）', () => {
   assert.strictEqual(resolveClaim(ratios[0], index, { minScore: 0.45 }).status, 'drift', '14/15 必须判漂移（负控）');
 });
 
+// ---------- 单位不是键：同单位 ≠ 同量（2026-12-17 A1） ----------
+// 现场：docs/research/tvla-effect-floor.md:323 的 `+13.4 ns`（A20−B20 均值差）
+// 被键 `t-ns`、单位 token `ns` 绑到 pqc-hw-bench/hardware/README.md:47 的 WNS 9.752 ns
+// （建立时间余量），判 drift。两个数都没写错，错的是「只共享单位就当同名」。
+
+const WNS_ENTRY = {
+  source: 'pqc-hw-bench/hardware/README.md',
+  path: 'pqc-hw-bench/hardware/README.md#L47#wns-ns',
+  keyTokens: ['wns', 'ns', 'setup', 'failing'],
+  primaryToken: 'ns',
+  module: null,
+  value: mkValue('9.752', 'ns'),
+  raw: '| WNS | **+9.733 ns** | +9.752 ns | Setup 0 failing |'
+};
+
+function oneEntryIndex(entry) {
+  const byToken = new Map();
+  for (const t of entry.keyTokens) byToken.set(t, [entry]);
+  return { byToken, presence: [], entries: [entry], fileLines: new Map() };
+}
+
+test('单位不是键: 13.4 ns 不得绑到 WNS 9.752 ns（负控，必须报歧义）', () => {
+  const claim = {
+    kind: 'measure', key: 't-ns', keyTokens: ['t', 'ns'], primaryToken: 'ns',
+    module: null, value: mkValue('13.4', 'ns')
+  };
+  const res = resolveClaim(claim, oneEntryIndex(WNS_ENTRY), {});
+  assert.strictEqual(res.status, 'ambiguous', '同单位不同量必须报 ambiguous，不得 verified/drift');
+  assert.strictEqual(res.reason, 'unit_only_overlap');
+  assert.strictEqual(res.candidates, 1);
+  assert.strictEqual(res.alternatives[0].path, WNS_ENTRY.path);
+});
+
+test('单位不是键: WNS 自己的声明仍然绑得上（正控，不能被顺手关掉）', () => {
+  const claim = {
+    kind: 'measure', key: 'wns-ns', keyTokens: ['wns', 'ns'], primaryToken: 'ns',
+    module: null, value: mkValue('9.755', 'ns')
+  };
+  const res = resolveClaim(claim, oneEntryIndex(WNS_ENTRY), {});
+  assert.strictEqual(res.status, 'verified', '带语义 token wns 的声明必须照旧绑定');
+});
+
+test('单位不是键: 纯单位声明（无语义 token）行为不变', () => {
+  const claim = {
+    kind: 'measure', key: 'ns', keyTokens: ['ns'], primaryToken: 'ns',
+    module: null, value: mkValue('9.752', 'ns')
+  };
+  const res = resolveClaim(claim, oneEntryIndex(WNS_ENTRY), {});
+  assert.strictEqual(res.status, 'verified', '只有单位可依时不能一并禁掉，否则是另一种假红');
+});
+
 // ---------- 运行 ----------
 
 (async function main() {
