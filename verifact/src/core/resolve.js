@@ -96,6 +96,28 @@ const UNIT_ALIASES = {
   '%': ['%', 'pct', 'percent', 'percentage'],
 };
 
+// 单位不是键（2026-12-17）。`+13.4 ns` 与 `WNS 9.752 ns` 只共享单位 token `ns`，
+// 于是被当成「同名」绑在一起判 drift：13.4 是 A20−B20 的均值差，9.752 是建立时间余量，
+// 同一个单位、两个不同的量。单位只说明量纲，不说明指的是哪一个数。
+// 规则：声明自身带语义 token 时，若与候选条目的交集只剩单位 token，这条候选不参与绑定；
+// 结果既不是 verified，也不是 drift，更不是「没找到」，而是 ambiguous —— 明写理由。
+// 声明自身没有语义 token（纯 `78.5 ms`）时不受影响：那种情况只能靠键名自带单位来绑。
+const UNIT_ONLY_TOKENS = new Set(['s', 'ms', 'us', 'µs', 'μs', 'ns', '%', 'pct', 'percent']);
+function isUnitOnlyToken(t) {
+  return UNIT_ONLY_TOKENS.has(String(t).toLowerCase());
+}
+function semanticTokens(tokens) {
+  return (tokens || []).filter((t) => !isUnitOnlyToken(t));
+}
+function unitOnlyOverlap(claim, entry) {
+  const cs = semanticTokens(claim.keyTokens);
+  if (!cs.length) return false;
+  const es = semanticTokens(entry.keyTokens);
+  if (cs.some((t) => es.indexOf(t) >= 0)) return false;
+  const et = entry.keyTokens || [];
+  return (claim.keyTokens || []).some((t) => isUnitOnlyToken(t) && et.indexOf(t) >= 0);
+}
+
 function unitNamedInKey(unit, entry) {
   if (!unit) return false;
   const alts = UNIT_ALIASES[String(unit).toLowerCase()] || [String(unit)];
@@ -244,8 +266,12 @@ function resolveClaim(claim, index, opts) {
 
   const belowNotes = [];
   const scored = [];
+  const unitOnly = [];
   let weak = 0;
+  let considered = 0;   // 纳入评分的候选数（不含被 unitOnlyOverlap 拒绝的）
   for (const e of all) {
+    if (unitOnlyOverlap(claim, e)) { unitOnly.push(e); continue; }
+    considered++;
     if (isWeakEvidence(claim.value, e.value, claim, e)) { weak++; continue; }
     if (underSpecified(claim, e)) { weak++; continue; }
     if (magnitudeGuard(claim.value, e.value)) { weak++; continue; }
@@ -257,6 +283,18 @@ function resolveClaim(claim, index, opts) {
     const cmp = compareValues(claim.value, e.value, cmpOpts);
     if (!comparableShape(cmp)) continue;          // 形状不可比 → 直接丢弃候选
     scored.push({ entry: e, score: s, cmp });
+  }
+  if (!scored.length && unitOnly.length) {
+    // 只剩「同名单位」的候选：这是绑定关系本身可疑，不是数值漂移，也不是没有产物。
+    return {
+      status: 'ambiguous',
+      // 只有「全部候选都只靠单位 token 重合」时才是 unit_only_overlap；
+      // 若还有其它候选参与了评分但未达标，如实写 below_score_threshold。
+      reason: considered ? 'below_score_threshold' : 'unit_only_overlap',
+      weakEvidence: weak,
+      candidates: unitOnly.length,
+      alternatives: unitOnly.slice(0, 5).map((e) => ({ source: e.source, path: e.path, score: 0, value: e.value }))
+    };
   }
   if (!scored.length) {
     return {
@@ -349,6 +387,7 @@ function explain(res) {
       if (res.reason === 'candidate_conflict') return '多个候选产出物给出不同数值，需人工判定绑定关系';
       if (res.reason === 'cross_module_binding') return '文档标的是某个模块，产出物条目属于另一个模块：同键不同对象，需人工确认绑定';
       if (res.reason === 'loc_candidate_conflict') return '多个同名文件候选且行数对不上，需人工确认声明指向哪个文件';
+      if (res.reason === 'unit_only_overlap') return '只共享单位 token（如 ns）：同单位不等于同一个量，需人工确认绑定对象';
       return '候选存在冲突，需人工判定';
     case 'unbound':
       if (res.reason === 'no_comparable_shape') return '产出物中存在同名条目但值形状不可比（比率 vs 标量 / 量纲不同）';
@@ -360,4 +399,7 @@ function explain(res) {
   }
 }
 
-module.exports = { resolveClaim, score, overlapCoefficient, candidatesFor, explain, comparableShape, isWeakEvidence };
+module.exports = {
+  resolveClaim, score, overlapCoefficient, candidatesFor, explain, comparableShape, isWeakEvidence,
+  unitOnlyOverlap, semanticTokens, UNIT_ONLY_TOKENS
+};
