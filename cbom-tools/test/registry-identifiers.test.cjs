@@ -19,6 +19,10 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const { collectRegistrySites, registrySize } = require('../registry-identifiers.cjs');
 
@@ -31,7 +35,7 @@ const set = (text) => new Set(names(text));
 const FAMILIES = new Set([
   'RSA', 'DSA', 'DH', 'EC', 'ECDSA', 'ECDH', 'EdDSA', 'X25519', 'X448',
   'ML-KEM', 'ML-DSA', 'SLH-DSA', 'LMS', 'XMSS',
-  'SHA-1', 'MD5', 'MD4', 'DES', '3DES', 'RC4', 'RC2', 'AES', 'ChaCha20', 'HMAC', 'SHA-2',
+  'SHA-1', 'SHA-224', 'SHA-256', 'SHA-384', 'SHA-512', 'MD5', 'MD4', 'DES', '3DES', 'RC4', 'RC2', 'AES', 'ChaCha20', 'HMAC', 'SHA-2',
 ]);
 const familyOf = (name) => {
   for (const f of FAMILIES) if (name === f || name.startsWith(f + '-')) return f;
@@ -113,12 +117,69 @@ test('signature schemes are read in their registry spellings', () => {
   assert.ok(set('"alg": "ES256"').has('ECDSA'));
   assert.ok(set('"alg": "RS256"').has('RSA'));
   assert.ok(set('eddsa.new(curve)').has('EdDSA'));
-  assert.ok(set('ssh-ed25519 AAAA').has('EdDSA'));
+  assert.ok(set('ssh-ed25519 AAAA').has('EdDSA-Ed25519'));
   assert.ok(set('ssh-dss AAAA').has('DSA'));
   assert.ok(set('slhdsa_sha2_128f').has('SLH-DSA'));
   assert.ok(set('mldsa65').has('ML-DSA-65'));
   assert.ok(set('lms_sha256_m32_h5').has('LMS'));
   assert.ok(set('xmss_sha2_10_256').has('XMSS'));
+});
+
+test('a signature scheme keeps the hash it names', () => {
+  const cases = [
+    ['SIGNATURE_SCHEME = "rsa_pkcs1_sha1"', 'RSA', 'SHA-1'],
+    ['SIGNATURE_SCHEME = "rsa_pkcs1_sha224"', 'RSA', 'SHA-224'],
+    ['SIGNATURE_SCHEME = "rsa_pkcs1_sha256"', 'RSA', 'SHA-256'],
+    ['SIGNATURE_SCHEME = "ecdsa_sha1"', 'ECDSA', 'SHA-1'],
+    ['SIGNATURE_SCHEME = "ecdsa_sha256"', 'ECDSA', 'SHA-256'],
+    ['SIGNATURE_SCHEME = "ecdsa_sha512"', 'ECDSA', 'SHA-512'],
+  ];
+  for (const [text, primitive, hash] of cases) {
+    const got = set(text);
+    assert.ok(got.has(primitive), `${text}: missing ${primitive}: ${[...got]}`);
+    assert.ok(got.has(hash), `${text}: missing ${hash}: ${[...got]}`);
+  }
+});
+
+test('JWA alg names keep the digest their suffix encodes', () => {
+  const cases = [
+    ['RS256', 'SHA-256'], ['PS256', 'SHA-256'],
+    ['ES256', 'SHA-256'], ['ES256K', 'SHA-256'],
+    ['PS384', 'SHA-384'], ['ES384', 'SHA-384'],
+    ['RS512', 'SHA-512'], ['ES512', 'SHA-512'],
+  ];
+  for (const [alg, hash] of cases) {
+    const got = set(`"alg": "${alg}"`);
+    assert.ok(got.has(hash), `${alg}: missing ${hash}: ${[...got]}`);
+  }
+});
+
+test('a signature name without a literal hash suffix gains no hash', () => {
+  for (const text of ['ssh-rsa AAAA', 'ed25519', 'ed448', 'eddsa', 'ecdsa_sha2_nistp256']) {
+    const got = set(text);
+    assert.ok(![...got].some((n) => n.startsWith('SHA-')), `${text}: ${[...got]}`);
+  }
+});
+
+test('ssh-ed25519 is one EdDSA component, not EdDSA plus EdDSA-Ed25519', () => {
+  assert.deepEqual(names('ssh-ed25519 AAAA'), ['EdDSA-Ed25519']);
+});
+
+test('the scanner emits one EdDSA-Ed25519 component for ssh-ed25519', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cbom-ssh-ed-'));
+  fs.writeFileSync(path.join(dir, 'a.js'), 'const key = "ssh-ed25519";\n');
+  const out = path.join(dir, 'bom.json');
+  execFileSync(process.execPath, [
+    path.join(__dirname, '..', 'cbom-scan.cjs'), '--dir', dir, '--out', out,
+  ], { stdio: 'pipe', timeout: 20000 });
+  const bom = JSON.parse(fs.readFileSync(out, 'utf-8'));
+  const eddsa = bom.components.filter((c) => c.name.startsWith('EdDSA'));
+  assert.deepEqual(eddsa.map((c) => c.name), ['EdDSA-Ed25519']);
+});
+
+test('a signature scheme is every algorithm the identifier names, not one of them', () => {
+  const got = set('SignatureAlgorithms rsa_pkcs1_sha1,ecdsa_sha256');
+  for (const want of ['RSA', 'ECDSA', 'SHA-1', 'SHA-256']) assert.ok(got.has(want), `${want}: ${[...got]}`);
 });
 
 test('a hybrid name yields both of its algorithms', () => {

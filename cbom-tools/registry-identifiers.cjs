@@ -171,6 +171,35 @@ function decomposeOpensslCipher(text) {
 // ── Signature schemes and JWA `alg` ─────────────────────────────────
 // `(?<![A-Za-z])` again: `mbedtls_ecdsa_genkey`, `rsa_pss_rsae_sha256` and
 // `MLKEM768` are glued with `_` and would be missed by `\b`.
+//
+// A signature scheme that names a hash is two assets, not one: the
+// primitive and the digest. A TLS cipher suite already behaves that way
+// (`TLS_..._SHA` -> `SHA-1`); a signature scheme must not lose the suffix
+// just because the primitive comes first (`rsa_pkcs1_sha1`). Only a literal
+// hash suffix counts. `sha2` is a family name, and `ssh-rsa` carries SHA-1
+// as SSH semantics rather than as an identifier suffix, so neither invents
+// a digest.
+const SIGNATURE_HASH_BY_BITS = new Map([
+  ['1', 'SHA-1'],
+  ['224', 'SHA-224'],
+  ['256', 'SHA-256'],
+  ['384', 'SHA-384'],
+  ['512', 'SHA-512'],
+]);
+
+function signatureHash(symbol) {
+  const lower = symbol.toLowerCase();
+  // JWA `alg` names encode the digest as a bare bit count: RS256, PS256,
+  // ES256, ES256K, ES384, ES512. `ES256K` uses the same SHA-256 digest.
+  const jwa = /^(?:rs|ps|es)(256k?|384|512)$/.exec(lower);
+  if (jwa) return jwa[1] === '256k' ? 'SHA-256' : SIGNATURE_HASH_BY_BITS.get(jwa[1]);
+  // TLS SignatureScheme spellings: rsa_pkcs1_sha1, ecdsa_sha256,
+  // rsa_pss_rsae_sha384. The digit must be the complete hash token; this
+  // leaves `sha2` in `ecdsa_sha2_nistp256` alone.
+  const tls = /(?:^|[_-])sha[-_]?(1|224|256|384|512)(?![0-9])/.exec(lower);
+  return tls ? SIGNATURE_HASH_BY_BITS.get(tls[1]) : null;
+}
+
 const SIGNATURE_RES = [
   [/(?<![A-Za-z])rsa[-_]?(?:pss|pkcs1|oaep|ssa|es)[-_]?(?:rsae[-_]?|pss[-_]?)?(?:sha[-_]?\d+|pss|oaep)?/gi, 'RSA'],
   [/(?<![A-Za-z])rsa[-_]sha2[-_]?\d+/gi, 'RSA'],
@@ -180,7 +209,7 @@ const SIGNATURE_RES = [
   [/(?<![A-Za-z])(?:RS|PS)(256|384|512)(?![0-9])/g, 'RSA'],
   [/(?<![A-Za-z])ssh-rsa(?![A-Za-z])/gi, 'RSA'],
   [/(?<![A-Za-z])ssh-dss(?![A-Za-z])/gi, 'DSA'],
-  [/(?<![A-Za-z])ssh-ed25519(?![A-Za-z])/gi, 'EdDSA'],
+  [/(?<![A-Za-z])ssh-ed25519(?![A-Za-z])/gi, 'EdDSA-Ed25519'],
   [/(?<![A-Za-z])eddsa(?![A-Za-z])/gi, 'EdDSA'],
   [/(?<![A-Za-z])ecdhe(?![A-Za-z])/gi, 'ECDH'],
   [/(?<![A-Za-z])slh[-_]?dsa[\w-]*/gi, 'SLH-DSA'],
@@ -284,6 +313,14 @@ function collectRegistrySites(content) {
     while ((m = re.exec(content)) !== null) {
       const fam = template.replace(/\$(\d+)/g, (_, i) => m[Number(i)] || '');
       const algs = [fam];
+      // RSA and ECDSA signature schemes name their digest in the trailing
+      // token; report it as a separate component, as the cipher-suite path
+      // already does. EdDSA/LMS/XMSS/SLH-DSA are left alone: their other
+      // parameters are not a signature-scheme hash suffix.
+      if (fam === 'RSA' || fam === 'ECDSA') {
+        const hash = signatureHash(m[0]);
+        if (hash) algs.push(hash);
+      }
       // `X25519MLKEM768` names two algorithms; so does `secp256r1MLKEM768`.
       if (/ML-KEM-\d+/.test(fam) && /x448/i.test(m[0]) && !/X448/.test(fam)) algs.push('X448');
       if (/ML-KEM-\d+/.test(fam) && /x25519|secp256r1|p256/i.test(m[0])) {

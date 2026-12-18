@@ -6,6 +6,17 @@ minor number moves for behaviour changes.
 
 ## Unreleased
 
+### Fixed
+- **Signature schemes keep the hash they name.** `rsa_pkcs1_sha1` now yields
+  `RSA` plus `SHA-1`, and `ecdsa_sha256` yields `ECDSA` plus `SHA-256`, the
+  same way the cipher-suite reader already treats a trailing `_SHA` suffix.
+  JWA `alg` values (`RS256`, `PS256`, `ES256`, `ES256K`, `ES384`, `ES512`)
+  carry their digest as a separate component too. The reader does not invent
+  a hash: `ssh-rsa` stays `RSA`, and `ed25519` / `ed448` / `ecdsa_sha2_nistp256`
+  gain no `SHA-*` component. `ssh-ed25519` now reports the same
+  `EdDSA-Ed25519` name as the bare `ed25519` rule, so it is one component
+  rather than `EdDSA` plus `EdDSA-Ed25519` (#257).
+
 ### Changed
 - **The P-256 trust rule is now operator-confirmed.** Cloudflare's 2026-12-11
   post, *Ahead of the deadline: How Cloudflare is upgrading your domain's
