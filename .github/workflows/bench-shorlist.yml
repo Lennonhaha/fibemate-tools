@@ -1,0 +1,147 @@
+name: bench-shorlist
+
+# Manual only: the catalogue bench is a measurement, not a gate. It plants 2,121
+# forms and runs a scanner over each one, so it has no place in a push trigger.
+#
+# Why the harness lives here instead of in a shell script: ShorList owns the
+# scoring (positive/decoy classification, hit/miss/false-alarm, per-axis
+# breakdown), and a second implementation of it would be a second opinion, not a
+# measurement. The job clones the catalogue at a pinned commit and runs its own
+# `python -m shorlist run`.
+#
+# Six of the adapters need Docker images. Five are built from the catalogue's own
+# `containers/` directory, and cdxgen pulls its official pinned image. They are
+# behind `build_containers` because the builds dominate the runtime; `cbom-tools`
+# alone is the fast path and answers the question we actually ask of it (did the
+# decoy false alarms drop without losing positive hits).
+on:
+  workflow_dispatch:
+    inputs:
+      shorlist_ref:
+        description: ShorList commit to bench against
+        required: true
+        default: 1092bd82993df1ec0588b55071ee23bb7801ba2b
+      adapters:
+        description: Adapter names, comma or space separated
+        required: true
+        default: cbom-tools
+      build_containers:
+        description: Build the five local scanner images (slow, several minutes each)
+        type: boolean
+        default: false
+      retention_days:
+        description: Artifact retention in days
+        required: true
+        default: '14'
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    # A full seven-scanner run on a two-core runner, including five image
+    # builds, needs room. The fast path finishes in a couple of minutes; the
+    # ceiling exists so a hung container cannot hold a runner for hours.
+    timeout-minutes: 150
+    steps:
+      - name: Check out cbom-tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+
+        with:
+          python-version: '3.11'
+
+      - name: Check out the catalogue
+        env:
+          SHORLIST_REF: ${{ inputs.shorlist_ref }}
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/shorlist/shorlist.git "$RUNNER_TEMP/shorlist"
+          cd "$RUNNER_TEMP/shorlist"
+          git checkout --detach "$SHORLIST_REF"
+          echo "catalogue commit: $(git rev-parse HEAD)"
+          echo "forms: $(find forms -name 'SL-*.yaml' | wc -l)"
+
+      - name: Install the harness
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/shorlist"
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Build the local scanner images
+        if: inputs.build_containers
+        timeout-minutes: 90
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/shorlist"
+          while read -r image context; do
+            [ -z "$image" ] && continue
+            echo "::group::docker build $image"
+            docker build -t "$image" "$context"
+            echo "::endgroup::"
+          done <<'IMAGES'
+          shorlist-cryptoscan:1.5.0 containers/cryptoscan
+          shorlist-theia:1.1.2 containers/theia
+          shorlist-cipheriq:1.9.3 containers/cipheriq
+          shorlist-qscan:1.0.0 containers/qscan
+          shorlist-semgrep:1.183.0 containers/semgrep
+          IMAGES
+          docker pull ghcr.io/cdxgen/cdxgen@sha256:d3465b2f6e76406a1a4c884deeaf0e869514c4e35c47e415e055bb44596b73ea
+
+      - name: Run the adapters
+        timeout-minutes: 120
+        env:
+          ADAPTERS: ${{ inputs.adapters }}
+        run: |
+          set -uo pipefail
+          cd "$RUNNER_TEMP/shorlist"
+          mkdir -p "$GITHUB_WORKSPACE/bench-out"
+          # The adapter resolves the scanner from this variable, so the bench
+          # measures the working tree under review rather than a published
+          # version that may not contain the change.
+          export CBOM_TOOLS_SCAN="$GITHUB_WORKSPACE/cbom-tools/cbom-scan.cjs"
+          failed=''
+          for a in $(printf '%s' "$ADAPTERS" | tr ',' ' '); do
+            [ -z "$a" ] && continue
+            echo "::group::adapter $a"
+            out="$GITHUB_WORKSPACE/bench-out/$a.json"
+            if python -m shorlist run --adapter "$a" --out "$out" --md "${out%.json}.md"; then
+              echo "ok: $a"
+            else
+              echo "::error::adapter $a exited non-zero"
+              failed="$failed $a"
+            fi
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "failed adapters:$failed"
+            exit 1
+          fi
+
+      - name: Summarise
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/shorlist"
+          shopt -s nullglob
+          for f in "$GITHUB_WORKSPACE"/bench-out/*.json; do
+            name="$(basename "$f" .json)"
+            {
+              echo "## $name"
+              echo '```'
+              python -m shorlist table "$f" 2>&1 || echo 'table command failed'
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bench-shorlist-${{ inputs.shorlist_ref }}
+          path: bench-out/
+          retention-days: ${{ inputs.retention_days }}
+          if-no-files-found: warn
