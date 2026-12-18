@@ -4,9 +4,16 @@ Entries start at 0.2.7; earlier releases predate this file. Versions follow
 [Semantic Versioning](https://semver.org/), and this tool is pre-1.0, so the
 minor number moves for behaviour changes.
 
-## Unreleased
+## 0.3.6 — 2026-12-18
 
 ### Fixed
+- **A name the code chooses is not a name the code uses.** A Python docstring is
+  blanked like a comment (in place, so line numbers and offsets do not move); a
+  declaration name (`class MlKem768Session`, `def mldsa65_sign`, `const mlkem768 = ...`)
+  is not evidence; and a reference through a name the file declares is not a second
+  one. Four ShorList forms that name a post-quantum family and call a classical
+  primitive (`SL-7250`, `SL-7253`, `SL-7254`, `SL-7257`) are no longer reported as a
+  use, and no positive form in the catalogue lost a hit.
 - **Signature schemes keep the hash they name.** `rsa_pkcs1_sha1` now yields
   `RSA` plus `SHA-1`, and `ecdsa_sha256` yields `ECDSA` plus `SHA-256`, the
   same way the cipher-suite reader already treats a trailing `_SHA` suffix.
