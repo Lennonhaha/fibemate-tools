@@ -149,6 +149,57 @@ test('recall: a real ML-KEM import path in Python is still reported', () => {
   assert.ok(got.some((n) => /^ML-KEM/.test(n)), `expected an ML-KEM component, got: ${got.join(', ')}`);
 });
 
+// Suppression must stop at prose. A triple-quoted string is a docstring only
+// when it is a statement in its own right (module, class or function body);
+// passed as an argument it is data, and data is read by the scanner.
+test('a triple-quoted cipher list passed to set_ciphers is data, not prose', () => {
+  const bom = scan(mk('tq-arg', {
+    'tls.py': [
+      'import ssl',
+      '',
+      'ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)',
+      'ctx.set_ciphers("""ECDHE-RSA-AES256-GCM-SHA384""")',
+      '',
+    ].join('\n'),
+  }));
+  const got = names(bom);
+  assert.ok(got.includes('RSA'), `expected RSA in [${got.join(', ')}]`);
+  assert.ok(got.some((n) => /^AES/.test(n)), `expected an AES mode in [${got.join(', ')}]`);
+});
+
+// The binding name is the author's label, but the member called through it is
+// what the file does: encapsulate on a declared binding is a real KEM call and
+// must survive the suppression that hides the label.
+test('a PQC operation called through a declared binding is still a use', () => {
+  const bom = scan(mk('binding-member', {
+    'kem.js': [
+      "const mlkem = require('some-lib');",
+      'const pk = loadPublicKey();',
+      'const ct = mlkem.encapsulate(pk);',
+      '',
+    ].join('\n'),
+  }));
+  const got = names(bom);
+  assert.ok(got.some((n) => /^ML-KEM/.test(n)), `expected an ML-KEM component, got: ${got.join(', ')}`);
+});
+
+// Blanking a docstring must not turn a file that really uses ML-KEM into a clean
+// one: the call below the docstring is the evidence.
+test('a docstring above a real ML-KEM call does not hide the call', () => {
+  const bom = scan(mk('docstring-real', {
+    'hop.py': [
+      'from pqcrypto.kem.ml_kem_768 import generate_keypair',
+      '',
+      'def make_keys():',
+      '    """ML-KEM-768 wrapper (FIPS 203)."""',
+      '    return generate_keypair()',
+      '',
+    ].join('\n'),
+  }));
+  const got = names(bom);
+  assert.ok(got.some((n) => /^ML-KEM/.test(n)), `expected an ML-KEM component, got: ${got.join(', ')}`);
+});
+
 test('recall: a real ML-DSA signature call is still reported', () => {
   const bom = scan(mk('real-dsa', {
     'sign.py': [
