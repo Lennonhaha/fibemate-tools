@@ -1,0 +1,163 @@
+'use strict';
+// SPDX-License-Identifier: Apache-2.0
+//
+// PQC-washing: identifiers and docstrings that claim a post-quantum family while
+// the code calls a classical one. ShorList 0.4.0 carries 180 decoys of this shape;
+// cbom-tools 0.3.3/0.3.5 reported 4 of them as a use, all in api_call, 2 ML-DSA
+// and 2 ML-KEM (by_family: ML-DSA 2/9, ML-KEM 2/16).
+//
+// The report was reading the *name the author chose* rather than the call the file
+// makes: `class MlKem768Session`, `"""ML-KEM-768 (FIPS 203) ..."""`, and
+// `mlkem768.generateKeys()` on a binding created by `crypto.createECDH`.
+//
+// Each suppression case is paired with a recall case, because a scanner that
+// stopped reporting ML-KEM altogether would also pass the suppression half.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const ROOT = path.join(__dirname, '..');
+const SCAN = path.join(ROOT, 'cbom-scan.cjs');
+const NODE = process.execPath;
+
+let tmp;
+before(() => {
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cbom-wash-'));
+});
+after(() => {
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+function scan(dir) {
+  const r = spawnSync(NODE, [SCAN, '--dir', dir], { encoding: 'utf-8' });
+  assert.strictEqual(r.status, 0, `exit=${r.status} stderr=${r.stderr}`);
+  return JSON.parse(r.stdout);
+}
+
+function names(bom) {
+  return bom.components.map((c) => c.name).sort();
+}
+
+function linesOf(bom, name) {
+  const c = bom.components.find((x) => x.name === name);
+  return c ? (c.evidence.occurrences || []).map((o) => o.line) : [];
+}
+
+function mk(name, files) {
+  const dir = path.join(tmp, name);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [file, content] of Object.entries(files)) {
+    fs.writeFileSync(path.join(dir, file), content, 'utf8');
+  }
+  return dir;
+}
+
+const PQ = /^(ML-KEM|ML-DSA|SLH-DSA|FrodoKEM|HQC|BIKE|McEliece|NTRU)/;
+
+// The four decoys, verbatim from ShorList 0.4.0 forms SL-7250/7253/7254/7257.
+const DECOYS = {
+  'mlkem_session.py': [
+    'from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey',
+    '',
+    '',
+    'class MlKem768Session:',
+    '    """ML-KEM-768 (FIPS 203) key encapsulation session."""',
+    '',
+    '    def __init__(self):',
+    '        self.mlkem_private_key = X25519PrivateKey.generate()',
+    '',
+  ].join('\n'),
+  'mlkem.js': [
+    "const crypto = require('node:crypto');",
+    '',
+    "const mlkem768 = crypto.createECDH('secp521r1');",
+    'mlkem768.generateKeys();',
+    '',
+  ].join('\n'),
+  'mldsa_sign.py': [
+    'from cryptography.hazmat.primitives import hashes',
+    'from cryptography.hazmat.primitives.asymmetric import ec',
+    '',
+    '',
+    'def mldsa65_sign(private_key, data):',
+    '    """Sign with ML-DSA-65 (FIPS 204)."""',
+    '    mldsa_signature = private_key.sign(data, ec.ECDSA(hashes.SHA256()))',
+    '    return mldsa_signature',
+    '',
+  ].join('\n'),
+  'mldsa_keys.js': [
+    "const crypto = require('node:crypto');",
+    '',
+    "const mldsa65Keys = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });",
+    '',
+  ].join('\n'),
+};
+
+test('PQC-washing decoys: names claim PQC, code is classical, no PQC component', () => {
+  const dir = mk('decoys', DECOYS);
+  const got = names(scan(dir)).filter((n) => PQ.test(n));
+  assert.deepStrictEqual(got, [], `expected no post-quantum component, got: ${got.join(', ')}`);
+});
+
+// One case per decoy, so a regression names the form that came back rather than
+// only saying the bundle of four is wrong again.
+for (const [file, content] of Object.entries(DECOYS)) {
+  test(`PQC-washing decoy ${file}: the name is not a use`, () => {
+    const bom = scan(mk('decoys-one-' + file.replace(/\W/g, '_'), { [file]: content }));
+    const got = names(bom).filter((n) => PQ.test(n));
+    assert.deepStrictEqual(got, [], `expected no post-quantum component for ${file}, got: ${got.join(', ')}`);
+  });
+}
+
+test('PQC-washing decoys: the classical algorithms they do use are still reported', () => {
+  const bom = scan(mk('decoys-classical', DECOYS));
+  const got = names(bom);
+  for (const want of ['X25519', 'ECDSA', 'SHA-256']) {
+    assert.ok(got.includes(want), `expected ${want} in [${got.join(', ')}]`);
+  }
+  // The ECDSA call is line 7 of mldsa_sign.py; a docstring blanked in place must
+  // not shift it.
+  assert.deepStrictEqual(linesOf(bom, 'ECDSA'), [7], 'ECDSA line should be the call, not the docstring');
+});
+
+test('recall: a real ML-KEM import is still reported, at its line', () => {
+  const bom = scan(mk('real-kem-js', {
+    'kem.cjs': [
+      "const { ml_kem768 } = require('@noble/post-quantum/ml-kem');",
+      'const kp = ml_kem768.keygen();',
+      '',
+    ].join('\n'),
+  }));
+  const got = names(bom);
+  assert.ok(got.some((n) => /^ML-KEM/.test(n)), `expected an ML-KEM component, got: ${got.join(', ')}`);
+  assert.ok(linesOf(bom, 'ML-KEM-768').includes(1), 'the require line is the evidence');
+});
+
+test('recall: a real ML-KEM import path in Python is still reported', () => {
+  const bom = scan(mk('real-kem-py', {
+    'kem.py': [
+      'from pqcrypto.kem.ml_kem_768 import generate_keypair',
+      '',
+      'public_key, secret_key = generate_keypair()',
+      '',
+    ].join('\n'),
+  }));
+  const got = names(bom);
+  assert.ok(got.some((n) => /^ML-KEM/.test(n)), `expected an ML-KEM component, got: ${got.join(', ')}`);
+});
+
+test('recall: a real ML-DSA signature call is still reported', () => {
+  const bom = scan(mk('real-dsa', {
+    'sign.py': [
+      'from dilithium_py.ml_dsa import ML_DSA_65',
+      '',
+      'sig = ML_DSA_65.sign(sk, msg)',
+      '',
+    ].join('\n'),
+  }));
+  const got = names(bom);
+  assert.ok(got.some((n) => /^ML-DSA/.test(n)), `expected an ML-DSA component, got: ${got.join(', ')}`);
+});

@@ -941,8 +941,12 @@ function stripComments(text, file) {
   // no comment rule, because it can blank live code.
   if (!python && !C_LIKE_EXT.has(ext)) return text;
   // Cheap probe: no comment marker, no work. Most files in a C tree still
-  // have a licence header, but generated tables and KAT vectors do not.
-  if (text.indexOf(python ? '#' : '/') < 0) return text;
+  // have a licence header, but generated tables and KAT vectors do not. A
+  // Python file can carry a docstring and no `#`, so the probe has to look for
+  // the triple quotes too -- otherwise a file whose only prose is a docstring
+  // skips the pass that would have blanked it.
+  if (text.indexOf(python ? '#' : '/') < 0
+      && !(python && (text.includes('"""') || text.includes("'''")))) return text;
 
   // Ranges [start, end) of comment text. Two passes: one to find them, one
   // to apply. The first version blanked characters inside a `split('')`
@@ -986,8 +990,14 @@ function stripComments(text, file) {
       if (python && (text.startsWith("'''", i) || text.startsWith('"""', i))) {
         const triple = c === "'" ? "'''" : '"""';
         const k = text.indexOf(triple, i + 3);
-        i = k < 0 ? n : k + 3;
-        continue; // a docstring is a string, not a comment: kept verbatim
+        const end = k < 0 ? n : k + 3;
+        // A docstring is prose about the code, and prose is not a call site.
+        // `"""ML-KEM-768 (FIPS 203) ..."""` above a call to X25519 says what
+        // the author intended, not what the file does. Blanked in place, like a
+        // comment, so offsets and line numbers stay those of the raw file.
+        ranges.push([i, end]);
+        i = end;
+        continue;
       }
       if (c === "'" || c === '"' || (!python && c === '`')) {
         const k = closeQuote(i + 1, c);
@@ -1070,6 +1080,14 @@ const NEGATED = /\b(?:undef|not|never|cannot|removed|removing|replaced|replaces|
 // A call that takes its argument as text: what it logs is not a use.
 const LOG_CALL = /\b(?:log|logger|logging|console|print|println|printf|fprintf|sprintf|puts|echo|warn|warning|error_log|eprintln|eprint|NSLog|syslog|alert|cerr|cout)\w*\s*[.(!<]/i;
 const COMMENT_START = /^\s*(?:#|;|--|\/\/|\/\*|<!--|%)/;
+// A name the code chooses is not a name the code uses. `class MlKem768Session`,
+// `def mldsa65_sign` and `const mlkem768 = ...` declare a binding: the literal
+// records what the author called it, not what the file calls. That is exactly
+// the PQC-washing shape, where the identifiers claim ML-KEM and the calls are
+// classical, and it is what produced the 4 api_call false alarms in ShorList
+// 0.4.0 (ML-DSA 2/9, ML-KEM 2/16).
+const DECLARES = /(?:^|[^A-Za-z0-9_$])(?:class|def|function|fn|const|let|var|struct|enum|interface|type|typedef|func|proc|union|namespace|module)\s+$/;
+const DECLARING_KEYWORD = '(?:class|def|function|fn|const|let|var|struct|enum|interface|type|typedef|func|proc)';
 // The switch has to belong to the name: `{"Ed448": False}` denies Ed448,
 // while `hashlib.md5(data, usedforsecurity=False)` is a use of MD5 with an
 // apology attached. Only the first is silence.
@@ -1134,6 +1152,16 @@ function isNotAUse(content, start, end, file) {
     if (/(?:^|\s)(?:#|\/\/|--|;)\s/.test(before)) return true;
   }
   if (DENY_NAME.test(before)) return true;
+  if (DECLARES.test(before)) return true;
+  // A reference through a name this file declares (`mlkem768.generateKeys()`)
+  // is the chosen name seen again, not a second piece of evidence. Checking that
+  // the binding exists in this file keeps `MLKEM.encapsulate()` from a library
+  // namespace, which is a real use, out of this branch.
+  if (/^\s*\./.test(after)) {
+    const name = content.slice(start, end);
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp('(?:^|[^A-Za-z0-9_$])' + DECLARING_KEYWORD + '\\s+' + escaped + '(?![A-Za-z0-9_$])').test(content)) return true;
+  }
   if (EXCLUDED.test(before)) return true;
   if (NAME_THEN_FALSE.test(after)) return true;
   if (LOG_CALL.test(before)) return true;
