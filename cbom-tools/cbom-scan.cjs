@@ -934,6 +934,24 @@ const C_LIKE_EXT = new Set([
   '.ts', '.tsx', '.jsx', '.go', '.java', '.cs', '.rs', '.kt', '.swift',
 ]);
 
+// True when the triple-quoted string at `from` is a statement in its own right:
+// nothing but indentation before it on its line, and the nearest non-blank,
+// non-comment line above opens a block (`def`, `class`, `if`, ...), or there is
+// no such line at all. That is where PEP 257 puts a docstring. A string handed to
+// a function fails the first test, which is what keeps data readable.
+function isDocstringQuote(text, from) {
+  const lineStart = text.lastIndexOf('\n', from - 1) + 1;
+  if (text.slice(lineStart, from).trim() !== '') return false;
+  let p = lineStart - 1;
+  while (p >= 0) {
+    const prevStart = text.lastIndexOf('\n', p - 1) + 1;
+    const line = text.slice(prevStart, p).trim();
+    if (line === '' || line.startsWith('#')) { p = prevStart - 1; continue; }
+    return line.endsWith(':');
+  }
+  return true;
+}
+
 function stripComments(text, file) {
   const ext = path.extname(file).toLowerCase();
   const python = ext === '.py';
@@ -991,11 +1009,13 @@ function stripComments(text, file) {
         const triple = c === "'" ? "'''" : '"""';
         const k = text.indexOf(triple, i + 3);
         const end = k < 0 ? n : k + 3;
-        // A docstring is prose about the code, and prose is not a call site.
-        // `"""ML-KEM-768 (FIPS 203) ..."""` above a call to X25519 says what
-        // the author intended, not what the file does. Blanked in place, like a
-        // comment, so offsets and line numbers stay those of the raw file.
-        ranges.push([i, end]);
+        // Only a docstring is prose. PEP 257 puts it in statement position --
+        // module, class or function body -- while a triple-quoted string handed
+        // to a function is data: `ctx.set_ciphers("""ECDHE-RSA-AES256-GCM""")`
+        // has to stay readable. Blanking every triple quote lost those calls.
+        // Blanked in place, so offsets and line numbers stay those of the raw
+        // file.
+        if (isDocstringQuote(text, i)) ranges.push([i, end]);
         i = end;
         continue;
       }
@@ -1088,6 +1108,11 @@ const COMMENT_START = /^\s*(?:#|;|--|\/\/|\/\*|<!--|%)/;
 // 0.4.0 (ML-DSA 2/9, ML-KEM 2/16).
 const DECLARES = /(?:^|[^A-Za-z0-9_$])(?:class|def|function|fn|const|let|var|struct|enum|interface|type|typedef|func|proc|union|namespace|module)\s+$/;
 const DECLARING_KEYWORD = '(?:class|def|function|fn|const|let|var|struct|enum|interface|type|typedef|func|proc)';
+// A member call through a declared binding is normally the chosen name again --
+// `mlkem768.generateKeys()` on an ECDH object is the decoy. These operations are
+// different: a file that calls encapsulate/decapsulate through a binding is doing
+// ML-KEM whatever the binding is called, so the label rule must not swallow it.
+const PQ_MEMBER_CALL = /^\s*\.\s*(?:encapsulate|decapsulate|encap|decap)\b/i;
 // The switch has to belong to the name: `{"Ed448": False}` denies Ed448,
 // while `hashlib.md5(data, usedforsecurity=False)` is a use of MD5 with an
 // apology attached. Only the first is silence.
@@ -1157,7 +1182,7 @@ function isNotAUse(content, start, end, file) {
   // is the chosen name seen again, not a second piece of evidence. Checking that
   // the binding exists in this file keeps `MLKEM.encapsulate()` from a library
   // namespace, which is a real use, out of this branch.
-  if (/^\s*\./.test(after)) {
+  if (/^\s*\./.test(after) && !PQ_MEMBER_CALL.test(after)) {
     const name = content.slice(start, end);
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     if (new RegExp('(?:^|[^A-Za-z0-9_$])' + DECLARING_KEYWORD + '\\s+' + escaped + '(?![A-Za-z0-9_$])').test(content)) return true;

@@ -11,7 +11,11 @@ minor number moves for behaviour changes.
   blanked like a comment (in place, so line numbers and offsets do not move); a
   declaration name (`class MlKem768Session`, `def mldsa65_sign`, `const mlkem768 = ...`)
   is not evidence; and a reference through a name the file declares is not a second
-  one. Four ShorList forms that name a post-quantum family and call a classical
+  one. A docstring is only blanked in statement position, where PEP 257 puts it:
+  a triple-quoted string handed to a function (`ctx.set_ciphers("""ECDHE-RSA-AES256-GCM""")`)
+  is data and stays readable, and a member call such as `mlkem.encapsulate()` through
+  a declared binding is still a use. Four ShorList forms that name a post-quantum
+  family and call a classical
   primitive (`SL-7250`, `SL-7253`, `SL-7254`, `SL-7257`) are no longer reported as a
   use, and no positive form in the catalogue lost a hit.
 - **Signature schemes keep the hash they name.** `rsa_pkcs1_sha1` now yields
