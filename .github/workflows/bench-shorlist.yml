@@ -20,7 +20,10 @@ on:
       shorlist_ref:
         description: ShorList commit to bench against
         required: true
-        default: 1092bd82993df1ec0588b55071ee23bb7801ba2b
+        # v0.4.1 (2026-12-06). 0.4.0 predates the adapter's component-name
+        # precedence (shorlist PR #5), so it reports 43 X25519 rows as ECDH and
+        # counts them wrong_family no matter what the scanner emits.
+        default: 998d49229d40573428574c04a497c4ea9727d71a
       adapters:
         description: Adapter names, comma or space separated
         required: true
