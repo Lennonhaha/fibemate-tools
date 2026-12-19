@@ -374,6 +374,19 @@
     },
     "source": "RFC 9106"
   },
+  "HKDF": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+      "primitive": "kdf",
+      "algorithmFamily": "HKDF"
+    },
+    "implementationPlatform": "c, javascript, python",
+    "certificationLevel": "known-answer-tested",
+    "quantumSecurity": {
+      "level": "safe"
+    },
+    "source": "RFC 5869"
+  },
   "AES-GCM": {
     "assetType": "algorithm",
     "algorithmProperties": {
@@ -618,6 +631,19 @@
       "level": "weak"
     },
     "source": "RFC 5794"
+  },
+  "XSalsa20": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+      "primitive": "stream-cipher",
+      "algorithmFamily": "Salsa20"
+    },
+    "implementationPlatform": "c, javascript, python",
+    "certificationLevel": "known-answer-tested",
+    "quantumSecurity": {
+      "level": "safe"
+    },
+    "source": "NaCl / libsodium (Bernstein 2008)"
   },
   "Poly1305": {
     "assetType": "algorithm",

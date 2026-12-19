@@ -6,6 +6,16 @@ minor number moves for behaviour changes.
 
 ## 0.3.7 (unreleased)
 
+### Added
+- **XSalsa20 and HKDF are detected.** `xsalsa20` (including the
+  `XSalsa20-Poly1305` pair, which reports both halves instead of only the MAC)
+  and `hkdf` / `HKDF-SHA256` / `crypto.hkdfSync`. Both had zero detections in
+  two independent trees: 18 and 33 hits on a public Rust/Go/Thrift repository,
+  and 250 `hkdf` hits across 65 files in this project's own repository (#303).
+  The component is named `XSalsa20`; its CycloneDX family is `Salsa20`, because
+  the 1.7 `algorithmFamily` enum has no `XSalsa20` entry. Neither rule adds
+  parameter context: `xsalsa20` and `hkdf` are not English words, and a cipher
+  chosen by a variable is still left unreported rather than guessed.
 ### Clarified
 - **"Complete" describes agreement between the rules, the catalogue and the
   hierarchy, not coverage of every published algorithm.** The drift test compares
