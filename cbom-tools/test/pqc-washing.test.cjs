@@ -212,3 +212,33 @@ test('recall: a real ML-DSA signature call is still reported', () => {
   const got = names(bom);
   assert.ok(got.some((n) => /^ML-DSA/.test(n)), `expected an ML-DSA component, got: ${got.join(', ')}`);
 });
+
+// Two regressions the suppression rules introduced, both caught by ShorList 0.4.1
+// when cbom-tools 0.3.6 was measured against it: SL-1154 (hit -> parent_only)
+// and SL-3557 (hit -> miss). They are recall, not washing, so they belong here
+// beside the suppression cases that caused them.
+//
+// `--key-type` is a CLI flag. DECLARES matched the `type` inside it and read a
+// real `pkcs11-tool --key-type RSA:2048` as a type declaration.
+test('a hyphenated CLI flag is not a type declaration (SL-3557)', () => {
+  const bom = scan(mk('cli-key-type', {
+    'genkey.sh': '#!/bin/sh\npkcs11-tool --login --keypairgen --key-type RSA:2048\n',
+  }));
+  const got = names(bom);
+  assert.ok(got.includes('RSA'), `expected RSA in [${got.join(', ')}]`);
+});
+
+// `\becdh\b` cannot see `createECDH`, so the only ECDH evidence in the SL-1154
+// form was the binding's own name - which the suppression rule removes on
+// purpose. Recognising the documented constructor is the fix, not re-allowing
+// identifiers as evidence.
+test('Node createECDH is a use whatever the binding is called (SL-1154)', () => {
+  for (const [name, code] of [
+    ['ecdh-named.js', "const ecdh = crypto.createECDH('secp521r1');\n"],
+    ['ecdh-anon.js', "const k = crypto.createECDH('secp521r1');\n"],
+  ]) {
+    const bom = scan(mk('createecdh-' + name, { [name]: code }));
+    const got = names(bom);
+    assert.ok(got.includes('ECDH'), `${name}: expected ECDH in [${got.join(', ')}]`);
+  }
+});

@@ -148,6 +148,11 @@ const DEFAULT_RULES = {
     { re: /\bchacha20[-_]?poly1305\b/gi, algs: ['ChaCha20-Poly1305'] },
     { re: /\bed25519\b/gi, algs: ['EdDSA-Ed25519'] },
     { re: /\bx25519\b/gi, algs: ['X25519'] },
+    // Node's documented key-agreement constructor. `\becdh\b` cannot see it:
+    // the letters are preceded by a word character (createECDH), so without
+    // this rule the only ECDH evidence in such a file is the variable name,
+    // which the binding rule suppresses on purpose (ShorList SL-1154).
+    { re: /\bcreateECDH\b/g, algs: ['ECDH'] },
     { re: /\becdh\b/gi, algs: ['ECDH'] },
     { re: /\brsa\b/gi, algs: ['RSA'] },
     { re: /\bsha-?256\b/gi, algs: ['SHA-256'] },
@@ -1106,7 +1111,10 @@ const COMMENT_START = /^\s*(?:#|;|--|\/\/|\/\*|<!--|%)/;
 // the PQC-washing shape, where the identifiers claim ML-KEM and the calls are
 // classical, and it is what produced the 4 api_call false alarms in ShorList
 // 0.4.0 (ML-DSA 2/9, ML-KEM 2/16).
-const DECLARES = /(?:^|[^A-Za-z0-9_$])(?:class|def|function|fn|const|let|var|struct|enum|interface|type|typedef|func|proc|union|namespace|module)\s+$/;
+const DECLARES = /(?:^|[^A-Za-z0-9_$-])(?:class|def|function|fn|const|let|var|struct|enum|interface|type|typedef|func|proc|union|namespace|module)\s+$/;
+// The character before the keyword must not be a hyphen either: `pkcs11-tool
+// --key-type RSA:2048` is a CLI flag, not a type declaration, and reading it as
+// one silenced a real RSA row (ShorList SL-3557).
 const DECLARING_KEYWORD = '(?:class|def|function|fn|const|let|var|struct|enum|interface|type|typedef|func|proc)';
 // A member call through a declared binding is normally the chosen name again --
 // `mlkem768.generateKeys()` on an ECDH object is the decoy. These operations are
@@ -1185,7 +1193,7 @@ function isNotAUse(content, start, end, file) {
   if (/^\s*\./.test(after) && !PQ_MEMBER_CALL.test(after)) {
     const name = content.slice(start, end);
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (new RegExp('(?:^|[^A-Za-z0-9_$])' + DECLARING_KEYWORD + '\\s+' + escaped + '(?![A-Za-z0-9_$])').test(content)) return true;
+    if (new RegExp('(?:^|[^A-Za-z0-9_$-])' + DECLARING_KEYWORD + '\\s+' + escaped + '(?![A-Za-z0-9_$])').test(content)) return true;
   }
   if (EXCLUDED.test(before)) return true;
   if (NAME_THEN_FALSE.test(after)) return true;

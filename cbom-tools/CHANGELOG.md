@@ -17,7 +17,17 @@ minor number moves for behaviour changes.
   a declared binding is still a use. Four ShorList forms that name a post-quantum
   family and call a classical
   primitive (`SL-7250`, `SL-7253`, `SL-7254`, `SL-7257`) are no longer reported as a
-  use, and no positive form in the catalogue lost a hit.
+  use, and the two positive forms this rule first cost (`SL-1154`, `SL-3557`) are
+  hits again through the fix below.
+- **The narrowing cost two hits; both are recovered.** Measured on ShorList 0.4.1
+  against 0.3.5, the rule above took `SL-1154` (`crypto.createECDH('secp521r1')`)
+  from hit to parent-only and `SL-3557` (`pkcs11-tool --key-type RSA:2048`) from hit
+  to miss. Neither was washing. The first had only ever been recognised through the
+  variable's own name (`const ecdh = ...`), because `\becdh\b` cannot see the
+  letters inside `createECDH`; the second was read as a type declaration because
+  `DECLARES` matched the `type` inside the `--key-type` flag. `createECDH` is now an
+  explicit rule, and a declaration keyword no longer matches when a hyphen precedes
+  it. Both forms are hits again and the decoys stay at 0/180.
 - **Signature schemes keep the hash they name.** `rsa_pkcs1_sha1` now yields
   `RSA` plus `SHA-1`, and `ecdsa_sha256` yields `ECDSA` plus `SHA-256`, the
   same way the cipher-suite reader already treats a trailing `_SHA` suffix.
