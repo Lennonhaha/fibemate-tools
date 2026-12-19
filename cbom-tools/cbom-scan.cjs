@@ -146,6 +146,11 @@ const DEFAULT_RULES = {
     // `DES.MODE_CBC` from being reported as AES.
     { re: /\bAES\s*\.\s*MODE_(CBC|CTR|CFB|OFB|GCM|ECB)\b/g, algs: ['AES-$1'] },
     { re: /\bchacha20[-_]?poly1305\b/gi, algs: ['ChaCha20-Poly1305'] },
+    // XSalsa20 is the NaCl/libsodium stream cipher. A file that encrypts with
+    // XSalsa20-Poly1305 used to report only the MAC half, which reads
+    // downstream as "no stream cipher here" -- the same false-clean shape as
+    // the X25519/family case (#303).
+    { re: /\bxsalsa20\b/gi, algs: ['XSalsa20'] },
     { re: /\bed25519\b/gi, algs: ['EdDSA-Ed25519'] },
     { re: /\bx25519\b/gi, algs: ['X25519'] },
     // Node's documented key-agreement constructor. `\becdh\b` cannot see it:
@@ -176,6 +181,11 @@ const DEFAULT_RULES = {
     { re: /\baria[-_]?(128|192|256)\b/gi, algs: ['ARIA-$1'] },
     { re: /\baria\b/gi, algs: ['ARIA'] },
     { re: /(?<!chacha20-)poly1305\b/gi, algs: ['Poly1305'] },
+    // HKDF appears as `hkdf`, `HKDF-SHA256`, and as `crypto.hkdfSync`.
+    // `\bhkdf\b` cannot see the last one (the `S` is a word character), so the
+    // optional suffix is part of the match. `hkdf` is not an English word, so
+    // no parameter context is needed (#303).
+    { re: /\bhkdf(?:sync)?\b/gi, algs: ['HKDF'] },
     { re: /\bblake2b(256|384|512)\b/gi, algs: ['Blake2b-$1'] },
     { re: /\bblake2b\b/gi, algs: ['Blake2b'] },
     { re: /\bblake2s256\b/gi, algs: ['Blake2s-256'] },

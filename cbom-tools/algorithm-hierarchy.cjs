@@ -75,6 +75,7 @@ const HIERARCHY = {
   'Blowfish':     { family: 'Blowfish', params: null },
   'Poly1305':     { family: 'Poly1305', params: null },
   'ChaCha20-Poly1305': { family: 'ChaCha20-Poly1305', params: null },
+  'XSalsa20':     { family: 'XSalsa20', params: null },
   'Camellia-128': { family: 'Camellia', params: '128' },
   'Camellia-192': { family: 'Camellia', params: '192' },
   'Camellia-256': { family: 'Camellia', params: '256' },
@@ -97,6 +98,7 @@ const HIERARCHY = {
 
   // ── KDF / password hashing ───────────────────────────────────────
   'Argon2i':      { family: 'Argon2i', params: null },
+  'HKDF':         { family: 'HKDF', params: null },
 
   // ── classical public key ─────────────────────────────────────────
   'RSA':          { family: 'RSA', params: null },
