@@ -4,6 +4,16 @@ Entries start at 0.2.7; earlier releases predate this file. Versions follow
 [Semantic Versioning](https://semver.org/), and this tool is pre-1.0, so the
 minor number moves for behaviour changes.
 
+## 0.3.7 (unreleased)
+
+### Clarified
+- **"Complete" describes agreement between the rules, the catalogue and the
+  hierarchy, not coverage of every published algorithm.** The drift test compares
+  those three layers to each other, so a primitive absent from all three is
+  invisible to it: #303 is the known gap, where two primitives that occur
+  hundreds of times in real source are in none of the layers. Reads as coverage
+  claims in earlier notes should be taken in that narrower sense.
+
 ## 0.3.6 — 2026-12-18
 
 ### Fixed
