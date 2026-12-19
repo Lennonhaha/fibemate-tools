@@ -20,7 +20,10 @@ on:
       shorlist_ref:
         description: ShorList commit to bench against
         required: true
-        default: 1092bd82993df1ec0588b55071ee23bb7801ba2b
+        # v0.4.1 (2026-12-06). 0.4.0 predates the adapter's component-name
+        # precedence (shorlist PR #5), so it reports 43 X25519 rows as ECDH and
+        # counts them wrong_family no matter what the scanner emits.
+        default: 998d49229d40573428574c04a497c4ea9727d71a
       adapters:
         description: Adapter names, comma or space separated
         required: true
@@ -98,7 +101,11 @@ jobs:
           ADAPTERS: ${{ inputs.adapters }}
         run: |
           set -uo pipefail
-          cd "$RUNNER_TEMP/shorlist"
+          # The package lives in generator/, and the README's own instructions
+          # are `cd generator` before any `python -m shorlist` call. Running from
+          # the repository root fails with "No module named shorlist" - measured
+          # on the first dispatch, not assumed.
+          cd "$RUNNER_TEMP/shorlist/generator"
           mkdir -p "$GITHUB_WORKSPACE/bench-out"
           # The adapter resolves the scanner from this variable, so the bench
           # measures the working tree under review rather than a published
@@ -125,7 +132,7 @@ jobs:
       - name: Summarise
         if: always()
         run: |
-          cd "$RUNNER_TEMP/shorlist"
+          cd "$RUNNER_TEMP/shorlist/generator"
           shopt -s nullglob
           for f in "$GITHUB_WORKSPACE"/bench-out/*.json; do
             name="$(basename "$f" .json)"
