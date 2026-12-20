@@ -4,6 +4,31 @@ Entries start at 0.2.7; earlier releases predate this file. Versions follow
 [Semantic Versioning](https://semver.org/), and this tool is pre-1.0, so the
 minor number moves for behaviour changes.
 
+## 0.3.7 — 2026-12-20
+
+### Fixed
+- **HKDF is counted when a file names it itself.** The 0.3.6 rule matched
+  `\bhkdf(?:sync)?\b`, which cannot cross a word boundary, so `hkdfExtract`,
+  `hkdfExpand` and `hkdf_extract` never matched — the names a file gives its
+  own helpers. The three files named in #307 reported no HKDF component at
+  all. The rule now matches the identifier, and a lookbehind keeps a longer
+  name from counting: `myhkdfExtract` and `sha256hkdf` are not the algorithm.
+  Measured on the FIBEMATE tree, components stayed at 57, HKDF occurrences
+  went 36 -> 61 across 15 -> 18 files, and the three files gained are exactly
+  the three in the issue. Recall is unchanged for `hkdf()`, `crypto.hkdfSync()`
+  and the `HKDF-SHA256` string.
+- **A generic type argument is not a DSA use.** `TRet<DSA>` in an ML-DSA file
+  is a type parameter, not a call to the classic algorithm; four such lines
+  were reported as DSA (#308). The guard is scoped to DSA, so `x < DSA`,
+  `'DSA'` and `createSign('DSA')` still report. A file that writes
+  `DSA_generate_parameters_ex(...)` is now recognised too: the OpenSSL rule
+  did not cover that shape at all.
+
+### Clarified
+- **Standalone spellings only, still.** The 0.3.6 scope note holds for the
+  other primitive: compound names such as `xsalsa20Encrypt` and
+  `xsalsa20_poly1305_open` are not matched. That is the same gap as #307 on a
+  different algorithm and is not addressed here.
 ## 0.3.6 — 2026-12-20
 
 ### Added
