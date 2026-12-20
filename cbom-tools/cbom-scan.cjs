@@ -182,10 +182,13 @@ const DEFAULT_RULES = {
     { re: /\baria\b/gi, algs: ['ARIA'] },
     { re: /(?<!chacha20-)poly1305\b/gi, algs: ['Poly1305'] },
     // HKDF appears as `hkdf`, `HKDF-SHA256`, and as `crypto.hkdfSync`.
-    // `\bhkdf\b` cannot see the last one (the `S` is a word character), so the
-    // optional suffix is part of the match. `hkdf` is not an English word, so
-    // no parameter context is needed (#303).
-    { re: /\bhkdf(?:sync)?\b/gi, algs: ['HKDF'] },
+    // `\bhkdf\b` cannot see `hkdfSync` (the `S` is a word character), and a
+    // file's own `hkdfExtract` / `hkdfExpand` is the same shape: the HKDF
+    // implementation an ML-KEM or TLS file writes for itself. Those were the
+    // three files in #307 that reported no HKDF at all, so the whole
+    // identifier is matched instead of the bare stem. `hkdf` is not an
+    // English word, so no parameter context is needed (#303).
+    { re: /(?<![A-Za-z0-9])hkdf[_A-Za-z0-9]*\b/gi, algs: ['HKDF'] },
     { re: /\bblake2b(256|384|512)\b/gi, algs: ['Blake2b-$1'] },
     { re: /\bblake2b\b/gi, algs: ['Blake2b'] },
     { re: /\bblake2s256\b/gi, algs: ['Blake2s-256'] },
