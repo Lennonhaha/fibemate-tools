@@ -193,8 +193,9 @@ const DEFAULT_RULES = {
     { re: /(?<![-\w])dsa\b/gi, algs: ['DSA'] },
     // OpenSSL's DSA API: `DSA_sign(...)` has no word boundary after `dsa`
     // (the underscore is a word character), so the rule above cannot see the
-    // call that actually matters. Matched by call shape instead.
-    { re: /\bdsa_(?:sign|verify|do_sign|do_verify)\s*\(/gi, algs: ['DSA'] },
+    // call that actually matters. `DSA_generate_parameters_ex` is the same
+    // shape and a real use (#308). Matched by call shape instead.
+    { re: /\bdsa_(?:sign|verify|do_sign|do_verify|generate_parameters_ex)\s*\(/gi, algs: ['DSA'] },
     { re: /\becdsa\b/gi, algs: ['ECDSA'] },
     { re: /\bed448\b/gi, algs: ['EdDSA-Ed448'] },
     { re: /\beddsa\b/gi, algs: ['EdDSA'] },
