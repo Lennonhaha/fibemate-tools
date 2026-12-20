@@ -387,7 +387,7 @@ Until 0.2.7 a missing `--dir` printed an empty CBOM and exited 0. In a pipeline 
 ## Testing
 
 ```
-npm test              # 386 tests (385 pass, 1 win32-only skip), Node built-in node:test
+npm test              # 391 tests (390 pass, 1 win32-only skip), Node built-in node:test
 npm run test:coverage # same suite, fails below the thresholds
 ```
 
