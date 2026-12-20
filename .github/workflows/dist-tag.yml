@@ -1,0 +1,105 @@
+# Move or remove a dist-tag without a long-lived token.
+#
+# Why a separate workflow: npm trusted publishing authorises one workflow file
+# at a time, and its "Allowed actions" can grant dist-tag management without
+# granting publishing. Keeping them in different files means the thing that
+# can repoint `next` cannot also ship a version.
+#
+# The connection on npmjs.com must name this file (dist-tag.yml) and allow
+# "manage dist-tags with npm dist-tag". Nothing here publishes, and `latest`
+# is refused outright: it is set by the publishing path.
+
+name: dist-tag
+
+on:
+  workflow_dispatch:
+    inputs:
+      op:
+        description: 'rm removes a tag; add points one at an already published version'
+        required: true
+        type: choice
+        options: [rm, add]
+      tag:
+        description: 'dist-tag name, for example next'
+        required: true
+        type: string
+      version:
+        description: 'only for add, for example 0.3.7 (must already be on the registry)'
+        required: false
+        type: string
+
+concurrency:
+  group: dist-tag-cbom-tools
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  dist-tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check the inputs before touching the registry
+        env:
+          OP: ${{ github.event.inputs.op }}
+          TAG: ${{ github.event.inputs.tag }}
+          VERSION: ${{ github.event.inputs.version }}
+        run: |
+          set -euo pipefail
+          case "$OP" in rm|add) ;; *) echo "op must be rm or add, got '$OP'" >&2; exit 2 ;; esac
+          case "$TAG" in
+            ''|*[!a-z0-9-]*) echo "dist-tag must be lowercase letters, digits and hyphens, got '$TAG'" >&2; exit 2 ;;
+          esac
+          case "$TAG" in
+            latest) echo "refusing to touch 'latest': it is set by the publishing path" >&2; exit 2 ;;
+          esac
+          if [ "$OP" = "add" ]; then
+            case "$VERSION" in
+              ''|*[!0-9A-Za-z.-]*) echo "add needs a version such as 0.3.7, got '$VERSION'" >&2; exit 2 ;;
+            esac
+          fi
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up Node with the public npm registry
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+
+      - name: Install an npm that can do trusted publishing
+        run: npm install --global npm@11.6.0
+
+      - name: Refuse an add whose version is not on the registry
+        if: ${{ github.event.inputs.op == 'add' }}
+        env:
+          VERSION: ${{ github.event.inputs.version }}
+        run: |
+          set -euo pipefail
+          npm view "cbom-tools@$VERSION" version > /dev/null || {
+            echo "cbom-tools@$VERSION is not on the registry" >&2; exit 2; }
+
+      - name: Show the dist-tags before
+        run: npm dist-tag ls cbom-tools
+
+      - name: Apply the change
+        env:
+          OP: ${{ github.event.inputs.op }}
+          TAG: ${{ github.event.inputs.tag }}
+          VERSION: ${{ github.event.inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$OP" = "rm" ]; then
+            npm dist-tag rm cbom-tools "$TAG"
+          else
+            npm dist-tag add "cbom-tools@$VERSION" "$TAG"
+          fi
+
+      - name: Show the dist-tags after
+        run: npm dist-tag ls cbom-tools

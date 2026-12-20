@@ -28,8 +28,10 @@ const READ_ONLY = new Set(['read', 'none']);
 // Evidence for a write scope, per scope. Each entry is a regex that must match
 // somewhere in the same job as the scope it justifies.
 const WRITE_EVIDENCE = {
+  // npm dist-tag is OIDC-authenticated like publish, but ships nothing: the
+  // trusted publisher grants it as a separate allowed action (dist-tag.yml).
   contents: [/gh release (create|upload|edit)/, /npm publish(?!\s*--dry-run)/, /softprops\/action-gh-release/, /git push/],
-  'id-token': [/npm publish[^\n]*--provenance/, /cosign (sign-blob|sign)/, /ossf\/scorecard-action/, /sigstore/, /pypa\/gh-action-pypi-publish/],
+  'id-token': [/npm publish[^\n]*--provenance/, /npm dist-tag (?:add|rm)/, /cosign (sign-blob|sign)/, /ossf\/scorecard-action/, /sigstore/, /pypa\/gh-action-pypi-publish/],
   'security-events': [/upload-sarif/, /codeql-action/],
   packages: [/docker push/, /ghcr\.io/, /npm publish[^\n]*--access public/],
   actions: [/workflow run/, /gh run/, /actions\/cache/],
@@ -191,6 +193,16 @@ function selfTestRun() {
     'M5 publishing without contents: write',
     base.replace('    permissions:\n      contents: write\n      id-token: write', '    permissions:\n      contents: read\n      id-token: write'),
     "no job is granted 'contents: write'",
+  ]);
+
+  // M6: the dist-tag workflow asks for id-token; with the npm dist-tag call
+  // gone, that scope must stop being justified. This is what keeps the new
+  // evidence rule from being decoration.
+  const distTagBase = fs.readFileSync(path.join(srcDir, 'dist-tag.yml'), 'utf8');
+  mutations.push([
+    'M6 dist-tag id-token without the dist-tag command',
+    distTagBase.replace(/npm dist-tag (add|rm)/g, 'npm dist-tags-nope'),
+    "asks for 'id-token: write'",
   ]);
 
   let broken = 0;
