@@ -17,6 +17,21 @@ minor number moves for behaviour changes.
   parameter context: `xsalsa20` and `hkdf` are not English words, and a cipher
   chosen by a variable is still left unreported rather than guessed.
 
+### Scope of the two new rules (2026-12-20 correction)
+
+- **Both rules match standalone spellings, not compound identifiers.** `HKDF`
+  is matched as `hkdf`, `hkdfSync`, `HKDF` and `HKDF-SHA256`; `XSalsa20` as
+  `xsalsa20`. A name that glues either to a suffix with a letter, digit or
+  underscore — `hkdfExtract`, `hkdfExpand`, `hkdf_extract`, `xsalsa20Encrypt` —
+  is not matched, because each pattern ends on a word boundary. Those are the
+  names hand-written implementations use.
+- **This is not only the declaration rule (#291).** A fixture that calls
+  `hkdfExtract(...)` and declares nothing in the file still reports 0
+  algorithms. Re-measured against fibemate `5defbd65`, the three files named
+  in #307 still report no HKDF component, and in all three the only text the
+  pattern matched was comments, which the scanner strips. Fixing #307
+  therefore needs identifier matching, not just a softer suppression rule.
+
 ### Clarified
 - **"Complete" describes agreement between the rules, the catalogue and the
   hierarchy, not coverage of every published algorithm.** The drift test compares
