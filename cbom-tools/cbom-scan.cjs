@@ -193,8 +193,9 @@ const DEFAULT_RULES = {
     { re: /(?<![-\w])dsa\b/gi, algs: ['DSA'] },
     // OpenSSL's DSA API: `DSA_sign(...)` has no word boundary after `dsa`
     // (the underscore is a word character), so the rule above cannot see the
-    // call that actually matters. Matched by call shape instead.
-    { re: /\bdsa_(?:sign|verify|do_sign|do_verify)\s*\(/gi, algs: ['DSA'] },
+    // call that actually matters. `DSA_generate_parameters_ex` is the same
+    // shape and a real use (#308). Matched by call shape instead.
+    { re: /\bdsa_(?:sign|verify|do_sign|do_verify|generate_parameters_ex)\s*\(/gi, algs: ['DSA'] },
     { re: /\becdsa\b/gi, algs: ['ECDSA'] },
     { re: /\bed448\b/gi, algs: ['EdDSA-Ed448'] },
     { re: /\beddsa\b/gi, algs: ['EdDSA'] },
@@ -1089,9 +1090,41 @@ function stripComments(text, file) {
 // reason for the exception in one place.
 const FAMILY_BEFORE_DSA = /(?:^|[^A-Za-z0-9])(?:ml|slh|hash|xmss|lms)[-_ ]$/i;
 
+// ── Generic-argument guard (#308) ───────────────────────────────────
+//
+// `TRet<DSA>` and `Box<DSA>` name a type parameter, not the algorithm: an
+// ML-DSA file reported classic DSA because `<` is not excluded by the
+// lookbehind, so a generic argument list read as a use.
+//
+// Both sides of the shape have to hold. A generic list opens with `<` glued
+// to an identifier; a comparison (`x < DSA`) has whitespace before it and a
+// template placeholder (`<DSA>` in prose) has nothing. The name also has to
+// be followed by something a type list allows (`>`, `,`, `[`, `extends`),
+// which keeps a string literal (`'DSA'`) reporting.
+const TYPE_ARG_OWNER = /[A-Za-z0-9_$\].]$/;
+const TYPE_ARG_BODY = /^[\w\s,.:<>[\]"'|&?*]*$/;
+const TYPE_ARG_AFTER = /^\s*(?:>|,|\)|\]|\[|\?|\*|\||&|extends\b|implements\b)/;
+
+function insideTypeArgument(text, index, end) {
+  if (!TYPE_ARG_AFTER.test(text.slice(end, end + 24))) return false;
+  let depth = 0;
+  for (let i = index - 1; i >= 0 && text[i] !== '\n'; i--) {
+    if (text[i] === '>') depth++;
+    else if (text[i] === '<') {
+      if (depth > 0) { depth--; continue; }
+      if (!TYPE_ARG_OWNER.test(text.slice(i - 1, i))) return false;
+      const body = text.slice(i + 1, index);
+      if (body.includes('&&') || body.includes('||')) return false;
+      return TYPE_ARG_BODY.test(body);
+    }
+  }
+  return false;
+}
+
 function suppressedByFamily(name, text, index) {
   if (name !== 'DSA') return false;
-  return FAMILY_BEFORE_DSA.test(text.slice(Math.max(0, index - 12), index));
+  if (FAMILY_BEFORE_DSA.test(text.slice(Math.max(0, index - 12), index))) return true;
+  return insideTypeArgument(text, index, index + name.length);
 }
 
 // ── Not-a-use context ───────────────────────────────────────────────
