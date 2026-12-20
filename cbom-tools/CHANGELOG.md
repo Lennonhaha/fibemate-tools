@@ -4,7 +4,7 @@ Entries start at 0.2.7; earlier releases predate this file. Versions follow
 [Semantic Versioning](https://semver.org/), and this tool is pre-1.0, so the
 minor number moves for behaviour changes.
 
-## 0.3.7 (unreleased)
+## 0.3.6 — 2026-12-20
 
 ### Added
 - **XSalsa20 and HKDF are detected.** `xsalsa20` (including the
@@ -16,6 +16,7 @@ minor number moves for behaviour changes.
   the 1.7 `algorithmFamily` enum has no `XSalsa20` entry. Neither rule adds
   parameter context: `xsalsa20` and `hkdf` are not English words, and a cipher
   chosen by a variable is still left unreported rather than guessed.
+
 ### Clarified
 - **"Complete" describes agreement between the rules, the catalogue and the
   hierarchy, not coverage of every published algorithm.** The drift test compares
@@ -23,8 +24,6 @@ minor number moves for behaviour changes.
   invisible to it: #303 is the known gap, where two primitives that occur
   hundreds of times in real source are in none of the layers. Reads as coverage
   claims in earlier notes should be taken in that narrower sense.
-
-## 0.3.6 — 2026-12-18
 
 ### Fixed
 - **A name the code chooses is not a name the code uses.** A Python docstring is
