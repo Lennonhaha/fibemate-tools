@@ -70,11 +70,12 @@ jobs:
       - name: Set up Node with the public npm registry
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          # Node 24 bundles npm 11 (11.21.3 in v24.24.0), which is what trusted
+          # publishing needs. Node 22 bundles npm 10.9.9 and needed a global
+          # `npm install -g npm@11.6.0`, which Scorecard reports as an
+          # unpinned dependency (npmCommand not pinned by hash, alert #54).
+          node-version: '24'
           registry-url: https://registry.npmjs.org
-
-      - name: Install an npm that can do trusted publishing
-        run: npm install --global npm@11.6.0
 
       - name: Refuse an add whose version is not on the registry
         if: ${{ github.event.inputs.op == 'add' }}
