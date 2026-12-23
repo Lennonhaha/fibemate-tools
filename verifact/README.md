@@ -14,6 +14,11 @@ Three things it is often mistaken for:
 - **It does not certify security.** `drift 0` means no numeric mismatch was found in the scanned scope. That is not a compliance result, and it does not replace a penetration test or an external audit.
 - **It does not execute the code it reads.** Scanning reads files and parses text and JSON. Nothing in the repository is run.
 
+Two extraction limits are worth naming because both produce plausible numbers that mean something else:
+
+- **Date-like text is read as a ratio.** `8/31` parses as the fraction eight thirty-firsts, so a release date can appear as a numeric claim. Numbers of the form `a/b` next to a date context stay `ambiguous` rather than binding.
+- **A number inside a free-text measurement inherits the string, not the run.** The SM2 scorecard records `masked v1.2 5/5 at N=5000; ladder v1.3 20/20 at N=10000` in one field, so `10000` is extractable from the same string as `5/5`. The value exists; the pairing does not. Claims drawn from prose that mixes several runs need a human to split them before they can be trusted as a per-run result.
+
 ## How it decides
 
 Six states:
