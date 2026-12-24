@@ -259,6 +259,52 @@ test('lint: 抓到绝对化主张与禁用词', () => {
   assert.ok(lint.every((f) => !/```/.test(f.sentence)), '代码块不应计入');
 });
 
+test('lint: 表格单元格内成对引号包裹的命中词降级为 low（证伪表引文）', () => {
+  const text = '| 人工确认 | 机器门禁结果 |\n|---|---|\n| 「钉 SHA，20 分钟零风险」 | 实际是 npm/pip install 未钉哈希 |\n';
+  const hit = lintDoc(text, 'docs/audit.md', {}).find((f) => f.ruleId === 'V-A002');
+  assert.ok(hit, '应命中 V-A002');
+  assert.strictEqual(hit.severity, 'low');
+  assert.strictEqual(hit.baseSeverity, 'high');
+  assert.strictEqual(hit.quoted, true);
+  assert.strictEqual(hit.downgraded, true);
+});
+
+test('lint: 无引号的真断言仍是 high（负控）', () => {
+  const hit = lintDoc('本方案零风险，可直接部署。', 'docs/x.md', {}).find((f) => f.ruleId === 'V-A002');
+  assert.ok(hit);
+  assert.strictEqual(hit.severity, 'high');
+  assert.strictEqual(hit.downgraded, false);
+});
+
+test('lint: 引号在命中词之前已闭合，不算引用（负控）', () => {
+  const text = '| 「零风险」是过去说法，如今绝对安全 |\n';
+  const hit = lintDoc(text, 'docs/x.md', {}).find((f) => f.ruleId === 'V-A002' && f.matched === '绝对安全');
+  assert.ok(hit);
+  assert.strictEqual(hit.severity, 'high');
+  assert.strictEqual(hit.quoted, false);
+});
+
+test('lint: 非表格行里引号早已闭合，命中词在引号外仍是 high（负控）', () => {
+  const hit = lintDoc('他说「你好」，我们绝对安全。', 'docs/x.md', {}).find((f) => f.ruleId === 'V-A002');
+  assert.ok(hit);
+  assert.strictEqual(hit.severity, 'high');
+});
+
+test('lint: 单元格内转义竖线不截断引号探测', () => {
+  const text = '| 「零风险 \\| 说明」 |\n';
+  const hit = lintDoc(text, 'docs/x.md', {}).find((f) => f.ruleId === 'V-A002');
+  assert.ok(hit);
+  assert.strictEqual(hit.severity, 'low');
+  assert.strictEqual(hit.quoted, true);
+});
+
+test('lint: 否定语境降级不受影响（回归）', () => {
+  const hit = lintDoc('这并非零风险，边界条件见报告。', 'docs/x.md', {}).find((f) => f.ruleId === 'V-A002');
+  assert.ok(hit);
+  assert.strictEqual(hit.severity, 'low');
+  assert.strictEqual(hit.downgraded, true);
+});
+
 // ---------- 服务层端到端 ----------
 
 test('engine: 端到端跑通并给出门禁结果', async () => {
