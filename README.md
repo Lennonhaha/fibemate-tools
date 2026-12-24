@@ -7,7 +7,7 @@ FIBEMATE 的独立工具集（与 `fibemate` 主仓分离，独立 license）。
 
 > **设计原则**：见 [fibemate/PRINCIPLES.md](https://github.com/LennonHaha/fibemate/blob/main/PRINCIPLES.md)
 
-**状态**：`verifact` 已发布 npm `0.2.6`（`npx verifact`）· CycloneDX 3 个待审 PR（`specification` #1176 #1177 · `tool-center` #170 已合并）
+**状态**：`verifact` 已发布 npm `0.2.6`（`npx verifact`）· CycloneDX（`specification` #1176 已合并、#1177 待审 · `tool-center` #170 已合并）
 
 > **数字纪律**：本 README 里每个计数都由 `node scripts/check-docs-sync.cjs` 复跑工具测试得出，CI 上对不上即红。
 > 跨仓数字（文档份数 / 声明条数 / verified / drift）只有本机存在 `../fibemate` 时才校验，否则打印 `SKIP`——
@@ -54,7 +54,7 @@ fibemate-tools/
 ├── tla-verifier/            (Bash + TLA+ TLC)
 ├── verifact/                (Node，零依赖)
 ├── xdiff/                   (Node，零依赖 + C 桥接)
-├── cbom-tools/              (Node，零依赖，0.3.3)
+├── cbom-tools/              (Node，零依赖，0.3.7)
 ├── falcon/                  (Node，零依赖)
 ├── interop-matrix/          (Node，对拍矩阵)
 └── undecryptable-prover/    (Rust + Lean)
@@ -98,7 +98,7 @@ cd cbom-tools
 node bin/cbom-scan.cjs <path> --format cyclonedx   # 生成 CBOM
 node bin/cbom-diff.cjs a.json b.json               # 两份 CBOM 的差异
 node bin/cbom-compliance.cjs report.json --redact   # 合规视图（可脱敏后离机）
-npm test                                           # 375 项测试
+npm test                                           # 运行全部测试
 
 # FALCON 资产扫描 + 断言检查
 cd falcon
