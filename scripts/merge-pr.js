@@ -62,6 +62,16 @@ function parseArgs(argv) {
     console.error('body + trailers), or --co-author to append a Co-Authored-By.');
     process.exit(4);
   }
+  return out;
+}
+
+if (process.argv.includes('--selftest')) {
+  let t;
+  try { t = parseArgs(['--repo', 'x/y', '--pr', '7']); }
+  catch (e) { console.log('SELFTEST FAIL: parseArgs threw: ' + e.message); process.exit(5); }
+  const ok = !!t && t.repo === 'x/y' && t.pr === 7 && t.method === 'squash';
+  console.log(ok ? 'SELFTEST OK' : 'SELFTEST FAIL: parseArgs returned ' + JSON.stringify(t));
+  process.exit(ok ? 0 : 5);
 }
 
 const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
