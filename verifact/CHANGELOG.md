@@ -1,6 +1,6 @@
 # verifact changelog
 
-## Unreleased
+## 0.2.6
 
 - Lint quoted-context detection now covers markdown table cells. A refuted claim
   quoted in an audit table (`| 「钉 SHA，20 分钟零风险」 | 实际是 npm/pip install 未钉哈希 |`,
