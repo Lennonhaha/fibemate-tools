@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Lint quoted-context detection now covers markdown table cells. A refuted claim
+  quoted in an audit table (`| 「钉 SHA，20 分钟零风险」 | 实际是 npm/pip install 未钉哈希 |`,
+  EFFECTIVENESS-AUDIT.md:130) was reported high: the quote opener sat 12 characters
+  before the match, and the adjacency check only looks back 2 characters. Paired
+  「」/『』/“” within the same cell now mark the finding `quoted` and downgrade it to
+  low, like the negation-cue path; the finding stays visible for human review.
+  Escaped pipes (`\|`) do not break the cell boundary. Bare assertions, quotes closed
+  before the match, and non-table prose are unaffected (negative tests included).
+  Effect on the fibemate corpus (559 md/html files, tsa snapshots excluded):
+  lint high 10 -> 5; the downgraded findings are quoted claims in audit tables and
+  the sentinel blog's discussion of the scanner itself.
+
 - Stops binding a dimensioned measurement to a unitless number unless the unitless
   side's own key names that unit. `168.2 ms` in a deploy record was resolving to
   `max_score = 100` (a CARS ceiling, not a latency) at score 0.475, just over the

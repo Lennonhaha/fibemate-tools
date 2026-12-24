@@ -39,6 +39,24 @@ const RULES = [
   }
 ];
 
+// 引号探测只看命中词前 2 字符时，表格证伪表里的引文（「钉 SHA，20 分钟零风险」）
+// 会被打成 high：开引号在 12 字符之外。单元格内成对引号同样算引用语境。
+function quotedInTableCell(line, start, end) {
+  let a = -1;
+  for (let j = start - 1; j >= 0; j--) {
+    if (line[j] === '|' && line[j - 1] !== '\\') { a = j; break; }
+  }
+  if (a < 0) return false;
+  let b = -1;
+  for (let j = end; j < line.length; j++) {
+    if (line[j] === '|' && line[j - 1] !== '\\') { b = j; break; }
+  }
+  if (b < 0) return false;
+  const before = line.slice(a + 1, start);
+  const after = line.slice(end, b);
+  return /[「『“]/.test(before) && /[」』”]/.test(after);
+}
+
 function lintText(text, fileRef, opts) {
   const options = opts || {};
   const disabled = new Set((options.lint && options.lint.disable) || []);
@@ -47,8 +65,8 @@ function lintText(text, fileRef, opts) {
   const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
   const findings = [];
 
-  // 命中词出现在「不要 / 并非 / 幻觉」这类否定或讨论语境里时，是论证对象而非主张本身：
-  // 降级为 low，避免把自查文档自己打成高危。
+  // 命中词出现在「不要 / 并非 / 幻觉」这类否定或讨论语境里，或被成对引号包裹（引用/转述）时，
+  // 是论证对象而非主张本身：降级为 low，避免把自查文档自己打成高危。
   const NEGATION_CUE = /(不要|不能|并非|绝非|不代表|不等同|避免|警惕|幻觉|而非|并非的)/;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -58,21 +76,27 @@ function lintText(text, fileRef, opts) {
       while ((m = rule.re.exec(line)) !== null) {
         if (!m[0]) { rule.re.lastIndex++; continue; }
         const ahead = line.slice(Math.max(0, m.index - 14), m.index);
-        const quoted = /[「“"']\s*$/.test(line.slice(Math.max(0, m.index - 2), m.index));
+        const quoted = /[「“"']\s*$/.test(line.slice(Math.max(0, m.index - 2), m.index))
+          || quotedInTableCell(line, m.index, m.index + m[0].length);
         const negated = NEGATION_CUE.test(ahead);
+        const downgraded = negated || quoted;
         findings.push({
           id: (String(fileRef).split('/').pop()) + ':L' + (i + 1) + ':' + rule.id,
           file: fileRef,
           line: i + 1,
           ruleId: rule.id,
-          severity: negated ? 'low' : rule.severity,
+          severity: downgraded ? 'low' : rule.severity,
           baseSeverity: rule.severity,
-          downgraded: negated,
+          downgraded,
           quoted,
           title: rule.title,
           matched: m[0],
           sentence: line.trim().slice(0, 200),
-          hint: negated ? '命中词处于否定/讨论语境（' + (NEGATION_CUE.exec(ahead) || [''])[0] + '），已降级为 low：确认它不是主张本身' : rule.hint
+          hint: negated
+            ? '命中词处于否定/讨论语境（' + (NEGATION_CUE.exec(ahead) || [''])[0] + '），已降级为 low：确认它不是主张本身'
+            : quoted
+              ? '命中词处于成对引号内（引用/转述），已降级为 low：确认它不是主张本身'
+              : rule.hint
         });
       }
     }
