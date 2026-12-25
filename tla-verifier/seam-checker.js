@@ -306,6 +306,11 @@ function main() {
         gPass = false;
       } else if (res.verdict === 'PASS') {
         console.log('  ✓ 所有 ' + cfgInv.length + ' 条不变量均有真实机器证据 (states=' + res.states + ', distinct=' + res.distinct + ')');
+      } else if (res.verdict === 'SAMPLING_VERIFIED') {
+        console.log('  ≈ 抽样验证通过（非穷举）');
+      } else {
+        console.log('  ✗ 判定 ' + res.verdict + ' 非通过（TIMEOUT/UNKNOWN/DEADLOCK 等）→ G 层不得 PASS');
+        gPass = false;
       }
     } else if (res.missing) {
       console.log('  ✗ 模型文件缺失');
