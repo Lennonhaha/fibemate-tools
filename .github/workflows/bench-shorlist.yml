@@ -72,8 +72,11 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/shorlist"
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+          # Hash-pinned copy of shorlist's requirements.txt at the default
+          # shorlist_ref; pip --require-hashes rejects unpinned or substituted
+          # packages (Scorecard Pinned-Dependencies, alerts #52 and #53).
+          # No pip self-upgrade: setup-python's bundled pip supports --require-hashes.
+          python -m pip install --require-hashes -r "$GITHUB_WORKSPACE/.github/bench-shorlist-requirements.txt"
 
       - name: Build the local scanner images
         if: inputs.build_containers
