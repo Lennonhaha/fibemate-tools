@@ -112,7 +112,7 @@ jobs:
         working-directory: ${{ steps.meta.outputs.dir }}
         run: npm test
 
-      - name: Packed tarball smoke — unpack and run npm test
+      - name: Packed tarball smoke — unpack and run the package test script
         working-directory: ${{ steps.meta.outputs.dir }}
         run: |
           set -euo pipefail

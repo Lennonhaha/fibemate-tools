@@ -47,7 +47,7 @@ function failNotShipped(mode, absent) {
 const mode = process.argv[2] || 'test';
 const spec = MODES[mode];
 if (!spec) {
-  console.error(`[${pkg.name}] unknown test-guard mode: ${mode}`);
+  console.error(`[${pkg.name}] unknown guard-tests mode: ${mode}`);
   process.exit(2);
 }
 

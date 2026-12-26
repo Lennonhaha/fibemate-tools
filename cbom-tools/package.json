@@ -46,11 +46,11 @@
     "CHANGELOG.md",
     "LICENSE",
     "data",
-    "test-guard.cjs"
+    "guard-tests.cjs"
   ],
   "scripts": {
-    "test": "node test-guard.cjs test",
-    "test:coverage": "node test-guard.cjs test:coverage"
+    "test": "node guard-tests.cjs test",
+    "test:coverage": "node guard-tests.cjs test:coverage"
   },
   "devDependencies": {
     "ajv": "^8.20.0",
