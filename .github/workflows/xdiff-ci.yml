@@ -31,6 +31,8 @@ jobs:
       - name: 回归
         working-directory: xdiff
         run: node test/run.js
+      - name: Packed tarball smoke（解包后应给出明确报错）
+        run: node scripts/verify-packed-tarball.cjs --dir xdiff --expect clear-fail
 
   graceful:
     name: 实现缺失时优雅降级

@@ -5,7 +5,7 @@
   "main": "src/index.js",
   "bin": { "crypto-hallucination-detector": "src/cli.js" },
   "scripts": {
-    "test": "node test/sample.test.js && node test/domain-params.test.js && node test/contract.test.js"
+    "test": "node test-guard.cjs test"
   },
   "license": "Apache-2.0",
   "repository": {
@@ -13,6 +13,6 @@
     "url": "git+https://github.com/Lennonhaha/fibemate-tools.git",
     "directory": "hallucination-detector"
   },
-  "files": ["src"],
+  "files": ["src", "test-guard.cjs"],
   "engines": { "node": ">=16" }
 }

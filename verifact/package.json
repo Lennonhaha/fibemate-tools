@@ -31,6 +31,8 @@
   "files": [
     "bin/",
     "src/",
+    "test/",
+    "verifact.json",
     "verifact.json.example",
     "README.md",
     "LICENSE",

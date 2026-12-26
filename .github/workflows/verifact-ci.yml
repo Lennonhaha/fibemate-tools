@@ -21,6 +21,8 @@ jobs:
       - name: Unit + regression tests
         working-directory: verifact
         run: node test/run.js
+      - name: Packed tarball smoke（解包后应真实通过测试）
+        run: node scripts/verify-packed-tarball.cjs --dir verifact --expect pass
       - name: CLI end-to-end on clean fixture（门禁应为 PASS）
         working-directory: verifact
         run: node bin/verifact.js verify --docs test/fixtures/docs/good.md --no-cache --fail-on drift

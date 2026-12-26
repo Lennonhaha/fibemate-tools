@@ -11,13 +11,14 @@
     "bin",
     "src",
     "tools",
-    "README.md"
+    "README.md",
+    "test-guard.cjs"
   ],
   "scripts": {
-    "test": "node test/run.js",
+    "test": "node test-guard.cjs test",
     "run": "node bin/xdiff.js run",
     "list": "node bin/xdiff.js list",
-    "test:mutation": "node test/mutation.js"
+    "test:mutation": "node test-guard.cjs test:mutation"
   },
   "keywords": [
     "ml-kem",
