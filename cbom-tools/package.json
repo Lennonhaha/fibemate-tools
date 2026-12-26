@@ -45,11 +45,12 @@
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
-    "data"
+    "data",
+    "guard-tests.cjs"
   ],
   "scripts": {
-    "test": "node --test",
-    "test:coverage": "c8 --all --include=\"*.cjs\" --include=\"*.js\" --exclude=\"test/**\" --exclude=\"fixtures/**\" --exclude=\"examples/**\" --check-coverage --lines 90 --functions 90 --branches 80 --reporter=text node --test"
+    "test": "node guard-tests.cjs test",
+    "test:coverage": "node guard-tests.cjs test:coverage"
   },
   "devDependencies": {
     "ajv": "^8.20.0",

@@ -112,6 +112,14 @@ jobs:
         working-directory: ${{ steps.meta.outputs.dir }}
         run: npm test
 
+      - name: Packed tarball smoke — unpack and run the package test script
+        working-directory: ${{ steps.meta.outputs.dir }}
+        run: |
+          set -euo pipefail
+          expect=clear-fail
+          if [ "${{ steps.meta.outputs.dir }}" = "verifact" ]; then expect=pass; fi
+          node "$GITHUB_WORKSPACE/scripts/verify-packed-tarball.cjs" --dir . --expect "$expect"
+
       - name: Pack the tarball and record its digest
         id: pack
         working-directory: ${{ steps.meta.outputs.dir }}

@@ -36,6 +36,9 @@ jobs:
         run: npm ci
       - name: Test
         run: npm test
+      - name: Packed tarball smoke（解包后应给出明确报错）
+        working-directory: .
+        run: node scripts/verify-packed-tarball.cjs --dir cbom-tools --expect clear-fail
       - name: Coverage gate
         run: npm run test:coverage
       # The committed sample used to be a file nobody regenerated: it sat at
