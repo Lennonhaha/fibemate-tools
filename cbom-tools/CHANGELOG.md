@@ -4,6 +4,20 @@ Entries start at 0.2.7; earlier releases predate this file. Versions follow
 [Semantic Versioning](https://semver.org/), and this tool is pre-1.0, so the
 minor number moves for behaviour changes.
 
+## 0.3.8 — 2026-12-27
+
+### Fixed
+- **`npm test` fails clearly on the npm tarball instead of reporting a
+  false green.** Tarballs up to 0.3.7 ran `node --test` via `scripts.test`
+  while `test/` was not in `files`, so running `npm test` after unpacking
+  the published package found 0 tests and exited 0. `guard-tests.cjs` is
+  now shipped in `files` and drives both `test` and `test:coverage`: when
+  `test/` is present it runs the suite (and coverage floors 90/90/80);
+  when `test/` is absent from a package install it exits 1 with an
+  explicit message (Tests are not shipped in the npm package, plus the
+  source repository URL) instead of passing with zero tests. An unknown
+  guard mode exits 2. (#327)
+
 ## 0.3.7 — 2026-12-20
 
 ### Fixed
