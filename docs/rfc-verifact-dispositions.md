@@ -7,6 +7,8 @@
 - Related: `VERIFACT-DESIGN.md` §五（ignore / deny）、#95、#96、#97
 - Tracking issue: #92
 
+> **历史注记（2026-12-28）**：本文中的 6.7%（285 条受判声明 / verified 19 / unbound 214，2026-10-26 实测）是 RFC 写作时的历史快照，原值保留不改。当前全量权威读数见 `verifact/evidence-latest.json`（2026-12-28 修复配置后隔离全量：docs 316 / artifacts 2,132 / claims 1,859 / verified 121 / drift 0；含本机 roots 与固定 root 路径标签，verified 121 为去掉 coverage 假绑定后的诚实读数）。
+
 ---
 
 ## 0. TL;DR
