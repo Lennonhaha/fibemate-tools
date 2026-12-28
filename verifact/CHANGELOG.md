@@ -1,5 +1,13 @@
 # verifact changelog
 
+## 0.2.7
+
+- Ships `test/` and `verifact.json` in the npm tarball (#327). Up to 0.2.6 the
+  `files` whitelist omitted both while `scripts.test` ran `node test/run.js`, so
+  `npm test` after unpacking the published package failed with MODULE_NOT_FOUND.
+  The unpacked package now runs the full suite (106/106). No scanner behaviour
+  change.
+
 ## 0.2.6
 
 - Lint quoted-context detection now covers markdown table cells. A refuted claim
