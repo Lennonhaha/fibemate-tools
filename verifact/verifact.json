@@ -63,6 +63,7 @@
       "**/node_modules/**",
       "**/.git/**",
       "**/target/**",
+      "**/coverage/**",
       "**/verifact/**"
     ],
     "deny": [
@@ -293,6 +294,11 @@
       "file": "**/docs/REMINDER.md",
       "key": "daily-audit-js",
       "why": "同上：scripts/daily-audit.js:173 是条目编号，不是该产物的数值声明"
+    },
+    {
+      "file": "**/fibemate/docs/engineering-guidelines.md",
+      "key": "mode",
+      "why": "L56 的 in strict mode: 439, 是 Isabelle strict-mode 六个源行号清单中的一项，不是名为 mode 的标量；被 kv 正则误抽并误绑到 pqc-hw-bench TVLA 的 smoke-mode（32runs），属已确认误绑，不是待核数值"
     }
   ],
   "sealed": [
