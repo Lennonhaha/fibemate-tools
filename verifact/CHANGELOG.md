@@ -1,5 +1,18 @@
 # verifact changelog
 
+## Unreleased
+
+- Config-only change (#334, merged as `e638af7a`): adds a narrow `ignore` for
+  `**/fibemate/docs/engineering-guidelines.md` `key=mode` (L56's `in strict mode: 439,`
+  is an Isabelle strict-mode source line list, not a scalar) and adds
+  `**/coverage/**` to `artifacts.exclude`. On the fixed-config full authority run
+  this turns the L56 misbind into `ignored` and drops 1,582 lookingglass coverage
+  entries; `verified` 122 -> 121 because one coverage-induced false binding
+  (`fibemate/evidence/README.md:L14:kv:c-2`) becomes `ambiguous` rather than
+  verified. Earlier readings in `VERIFACT-DESIGN.md` §八 (2026-09-27: verified 145
+  / drift 24 / 7.2%) and `docs/rfc-verifact-dispositions.md` §0 (2026-10-26:
+  6.7%) are historical snapshots and stay unchanged.
+
 ## 0.2.7
 
 - Ships `test/` and `verifact.json` in the npm tarball (#327). Up to 0.2.6 the

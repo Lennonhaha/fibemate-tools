@@ -316,6 +316,8 @@ stableKey = <file>:<kind>:<key>:<sha256(file, kind, key, value.raw, context)[0..
 
 ## 八、实测数据（2026-09-27）
 
+> **历史注记（2026-12-28）**：本节 341 份文档 / 2251 条声明 / verified 145 / drift 24 / 核验率 7.2% 是 2026-09-27 的历史快照，原值保留不改。当前全量权威读数见 `evidence-latest.json`（2026-12-28 修复配置后隔离全量：docs 316 / artifacts 2,132 / claims 1,859 / verified 121 / drift 0；含本机 roots 与固定 root 路径标签，verified 121 为去掉 coverage 假绑定后的诚实读数）。
+
 对 fibemate 全仓 + 待发布文章 + benchmark 产出物跑全量：
 
 ```
