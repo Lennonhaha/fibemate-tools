@@ -150,7 +150,11 @@ const DEFAULT_RULES = {
     // XSalsa20-Poly1305 used to report only the MAC half, which reads
     // downstream as "no stream cipher here" -- the same false-clean shape as
     // the X25519/family case (#303).
-    { re: /\bxsalsa20\b/gi, algs: ['XSalsa20'] },
+    // The lookbehind matches the whole identifier (#315): a bare `\bxsalsa20\b`
+    // cannot cross into `xsalsa20Encrypt` or `xsalsa20_poly1305_open`, while
+    // `myxsalsa20Wrapper` / `sha256xsalsa20mix` stay uncounted because the
+    // stem is preceded by a letter or digit.
+    { re: /(?<![A-Za-z0-9])xsalsa20[_A-Za-z0-9]*\b/gi, algs: ['XSalsa20'] },
     { re: /\bed25519\b/gi, algs: ['EdDSA-Ed25519'] },
     { re: /\bx25519\b/gi, algs: ['X25519'] },
     // Node's documented key-agreement constructor. `\becdh\b` cannot see it:
