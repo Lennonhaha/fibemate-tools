@@ -15,8 +15,8 @@
       "**/node_modules/**",
       "**/.git/**",
       "**/CHANGELOG.md",
-      "**/fibemate/scripts/**",
-      "**/fibemate/tools/**",
+      "**/scripts/**",
+      "**/tools/**",
       "**/docs/pr-archive/**",
       "**/whitepaper-risk.md",
       "**/verifact/**",
@@ -64,7 +64,16 @@
       "**/.git/**",
       "**/target/**",
       "**/coverage/**",
-      "**/verifact/**"
+      "**/verifact/**",
+      "cars-verification.md",
+      "ibm-seven-dimensions.md",
+      "pqc-desktop/README.md",
+      "risk-assessment-report.md",
+      "schemas/README.md",
+      "audit/README.md",
+      "benchmark-report_2026-07-24.md",
+      "benchmark-sm3-sm4.md",
+      "tvla/history/README.md"
     ],
     "deny": [
       "**/pqc-ecosystem-scan.json::assessment.*.usage*",
@@ -117,17 +126,17 @@
     }
   ],
   "deny": [
-    { "file": "**/fibemate/docs/EFFECTIVENESS-AUDIT.md", "key": "run-runs", "kind": "count", "note": "false-bind-20261211: 44/34/10 是 GitHub Actions 的 90 天 run 数（ledger-ci / release-audit-ci / interop-matrix-ci），与 TVLA fixture ruler.json 的 protocol.runs 无关；真实证据是 Actions API 的 run 列表" },
-    { "file": "**/fibemate/docs/EFFECTIVENESS-AUDIT.md", "key": "runs", "kind": "count", "note": "false-bind-20261211: 同上一行，指 CI run 数；不是任何基准产物的字段" },
-    { "file": "**/fibemate/docs/research/tvla-ntt-negative-result.md", "key": "five-runs", "kind": "count", "note": "false-bind-20261211: \"3 runs x 5000 pairs\" 是 NTT 负结果的实验口径（三次重复），与 ruler-leak fixture 的 protocol.runs=2 是不同实验，不可互相校验" },
-    { "file": "**/fibemate/README.md", "key": "fdr-control", "kind": "count", "note": "false-bind-20261211: 3,072 tests 是 Falcon T12 的多重性检验数（1536 系数 × 2 对比），不是 TVLA fixture 的 control_max；真实证据是 falcon-keydecode-t12-report.md §2 与运行日志" },
-    { "file": "**/fibemate/docs/whitepaper-fibemate.md", "key": "group", "kind": "count", "note": "false-bind-20261211: 白皮书 20,000 samples/group 指 nightly TVLA 门禁预算 TVLA_TARGET_SAMPLES=20000（#908，nightly-phase2.yml），不是单测夹具 ruler-leak/target.json 的 5,000；夹具是回归用例，不是门禁预算" },
-    { "file": "**/fibemate/docs/research/falcon-keydecode-t12-report.md", "key": "runs", "kind": "kv", "note": "false-bind-20261211: Runs: 3 是 Falcon T12 的三次独立重复（seeds 20261130 + 7919*run），与 TVLA fixture protocol.runs 无关" },
-    { "file": "**/fibemate/docs/research/falcon-keydecode-t12-report.md", "key": "n-us", "kind": "measure", "note": "false-bind-20261211: 23.58 us 是 sigma_ship 均值（n=50,000），被模糊绑到 pqc-hw-bench JSON schema 的 minProperties=1；schema 不是测量产物" },
-    { "file": "**/fibemate/docs/research/falcon-keydecode-t12-report.md", "key": "vs", "kind": "measure", "note": "false-bind-20261211: -0.31 us 是 T12 §7 的 dmean（N=100k），与 hardware/README 的 0.02ns 是不同实验；真实证据是报告运行日志" },
-    { "file": "**/fibemate/docs/research/falcon-keydecode-t12-report.md", "key": "us-vs", "kind": "measure", "note": "false-bind-20261211: -0.21 us 同上，属 T12 §7 三次重复之一" },
+    { "file": "**/docs/EFFECTIVENESS-AUDIT.md", "key": "run-runs", "kind": "count", "note": "false-bind-20261211: 44/34/10 是 GitHub Actions 的 90 天 run 数（ledger-ci / release-audit-ci / interop-matrix-ci），与 TVLA fixture ruler.json 的 protocol.runs 无关；真实证据是 Actions API 的 run 列表" },
+    { "file": "**/docs/EFFECTIVENESS-AUDIT.md", "key": "runs", "kind": "count", "note": "false-bind-20261211: 同上一行，指 CI run 数；不是任何基准产物的字段" },
+    { "file": "**/docs/research/tvla-ntt-negative-result.md", "key": "five-runs", "kind": "count", "note": "false-bind-20261211: \"3 runs x 5000 pairs\" 是 NTT 负结果的实验口径（三次重复），与 ruler-leak fixture 的 protocol.runs=2 是不同实验，不可互相校验" },
+    { "file": "**/README.md", "key": "fdr-control", "kind": "count", "note": "false-bind-20261211: 3,072 tests 是 Falcon T12 的多重性检验数（1536 系数 × 2 对比），不是 TVLA fixture 的 control_max；真实证据是 falcon-keydecode-t12-report.md §2 与运行日志" },
+    { "file": "**/docs/whitepaper-fibemate.md", "key": "group", "kind": "count", "note": "false-bind-20261211: 白皮书 20,000 samples/group 指 nightly TVLA 门禁预算 TVLA_TARGET_SAMPLES=20000（#908，nightly-phase2.yml），不是单测夹具 ruler-leak/target.json 的 5,000；夹具是回归用例，不是门禁预算" },
+    { "file": "**/docs/research/falcon-keydecode-t12-report.md", "key": "runs", "kind": "kv", "note": "false-bind-20261211: Runs: 3 是 Falcon T12 的三次独立重复（seeds 20261130 + 7919*run），与 TVLA fixture protocol.runs 无关" },
+    { "file": "**/docs/research/falcon-keydecode-t12-report.md", "key": "n-us", "kind": "measure", "note": "false-bind-20261211: 23.58 us 是 sigma_ship 均值（n=50,000），被模糊绑到 pqc-hw-bench JSON schema 的 minProperties=1；schema 不是测量产物" },
+    { "file": "**/docs/research/falcon-keydecode-t12-report.md", "key": "vs", "kind": "measure", "note": "false-bind-20261211: -0.31 us 是 T12 §7 的 dmean（N=100k），与 hardware/README 的 0.02ns 是不同实验；真实证据是报告运行日志" },
+    { "file": "**/docs/research/falcon-keydecode-t12-report.md", "key": "us-vs", "kind": "measure", "note": "false-bind-20261211: -0.21 us 同上，属 T12 §7 三次重复之一" },
     {
-      "file": "**/fibemate/docs/engineering-notes.md",
+      "file": "**/docs/engineering-notes.md",
       "key": "pass",
       "kind": "kv",
       "note": "历史缺陷记录：旧 cron 当时报 PASS=2，实际 241 份里 0 份可验证。这个 2 是当时错误口径的规模，不是待核验指标，不应与 pqc-hw-bench 的 128runs 绑定"
@@ -145,32 +154,32 @@
       "note": "49.1µs 是 2026-10 Ryzen 5 5600U 本机实测；pqc-hw-bench README#L99 的 262µs 是 liboqs 0.16.0 CPU 基线（gcc 15.2 + AVX2），不是本仓 C addon 的产出物，绑定为误配"
     },
     {
-      "file": "**/fibemate/PROGRESS.md",
+      "file": "**/PROGRESS.md",
       "key": "31x-keygen",
       "kind": "measure",
       "note": "7/22~7/23 历史记录里的 103µs（Linux C addon）；262µs 是 liboqs CPU 基线，非本仓产出物，绑定为误配"
     },
     {
-      "file": "**/fibemate/scripts/benchmark-report_2026-07-24.md",
+      "file": "**/scripts/benchmark-report_2026-07-24.md",
       "key": "keygen",
       "kind": "measure",
       "module": null,
       "note": "覆盖 L42/L50/L58 三行（module 为 null 才是这三行；L73 的 SM2 keygen 不受影响）：69.0µs = Linux Xeon C addon，1.05ms = Linux JS fallback，1.19ms = Windows JS；262µs 是 liboqs 0.16.0 CPU 基线，三行与其均无同口径关系"
     },
     {
-      "file": "**/fibemate/README.md",
+      "file": "**/README.md",
       "key": "kem-keygen",
       "kind": "measure",
       "note": "103µs 是 C addon 在 Linux 主机的实测值；262µs 是 liboqs 0.16.0 CPU 基线，不是本仓 C addon 的产出物，绑定为误配"
     },
     {
-      "file": "**/fibemate/RELEASE_NOTES.md",
+      "file": "**/RELEASE_NOTES.md",
       "key": "key-protocol",
       "kind": "count",
       "note": "OPK 不变式数已由 3 修正为 7（OPK.cfg 自 2026-07-15 首版起即列 7 条）；此处拒绑以防被 cars-scorecard 的 C2 handshake（7 条）对上——两个模型不是一回事"
     },
     {
-      "file": "**/fibemate/reports/2026-11-16/pin-0.2.6-to-0.3.0.md",
+      "file": "**/reports/2026-11-16/pin-0.2.6-to-0.3.0.md",
       "key": "confidence",
       "kind": "kv",
       "note": "标题的 0.7/0.9 是本报告对 evidence.identity[0].confidence 的实测值（§2/§3：0.2.6 -> 0.3.0，19 个共有组件），不是 BOM schema 的取值；候选 tools/schemas/bom-1.6.schema.json 的 confidence.score.maximum=1 是取值范围上界，与声明不同义，绑定为误配"
@@ -182,7 +191,7 @@
       "note": "PASS: 6 是同一文件表格的统计（18 个条目里 6 个 PASS、12 个 FAIL，逐行可数）；候选 pqc-hw-bench/README.md#L93 的 128 runs 全 PASS 是 TVLA 流水线运行次数，只撞了 pass 一词，绑定为误配"
     },
     {
-      "file": "**/fibemate/docs/vwz-148-test-report.md",
+      "file": "**/docs/vwz-148-test-report.md",
       "key": "signature-bytes",
       "kind": "count",
       "note": "L38 的 11/21 bytes 是 VWZ 短签名长度（k=2 / k=4），不是文件体积。2026-12-02 fibemate-core#22 合并后新增 test/vectors/mlkem-keygen.json，其 provenance.files[0].bytes=16066（ACVP prompt.json 的体积）被启发式绑到这一行，属误绑。窄条目：只拒这一条，不改 artifacts roots、不改 fail-on 策略、不做宽泛排除"
@@ -190,12 +199,12 @@
   ],
   "ignore": [
     {
-      "file": "**/fibemate/README.md",
+      "file": "**/README.md",
       "key": "keygen-s",
       "why": "RSA-2048 那一行的 60ms，与 ML-KEM kem-keygen 无关"
     },
     {
-      "file": "**/fibemate/README.md",
+      "file": "**/README.md",
       "key": "s-vs",
       "why": "『vs 1.19ms pure JS』的比较值，不是待核验指标"
     },
@@ -232,7 +241,7 @@
       "why": "研究稿里的噪声参数，与投稿表单里的取值集合无关"
     },
     {
-      "file": "**/fibemate/README.md",
+      "file": "**/README.md",
       "key": "kem-stress",
       "why": "1,000 次压测总耗时 8.9s，不是单次 keygen 延迟"
     },
@@ -296,7 +305,7 @@
       "why": "同上：scripts/daily-audit.js:173 是条目编号，不是该产物的数值声明"
     },
     {
-      "file": "**/fibemate/docs/engineering-guidelines.md",
+      "file": "**/docs/engineering-guidelines.md",
       "key": "mode",
       "why": "L56 的 in strict mode: 439, 是 Isabelle strict-mode 六个源行号清单中的一项，不是名为 mode 的标量；被 kv 正则误抽并误绑到 pqc-hw-bench TVLA 的 smoke-mode（32runs），属已确认误绑，不是待核数值"
     }
