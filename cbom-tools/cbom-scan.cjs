@@ -1821,7 +1821,49 @@ const USAGE = [
   'usage: cbom-scan [--dir <path>] [--out <file>] [--spec 1.6|1.7]',
   '                  [--component-name <name> --component-version <ver>',
   '                   [--component-type <type>] [--supplier <name>]]',
+  '       cbom-scan --version',
 ].join('\n');
+
+const VALUE_FLAGS = [
+  '--dir',
+  '--out',
+  '--spec',
+  '--component-name',
+  '--component-version',
+  '--component-type',
+  '--supplier',
+];
+
+/**
+ * Reject unknown arguments instead of treating them as "scan the current
+ * directory": an unrecognised flag used to produce a full BOM on stdout with
+ * exit 0, so a version probe looked like a successful scan (#254).
+ */
+function validateArgs(args) {
+  let version = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--version' || arg === '-v' || arg === 'version') {
+      version = true;
+      continue;
+    }
+    if (arg.startsWith('--')) {
+      const eq = arg.indexOf('=');
+      const name = eq === -1 ? arg : arg.slice(0, eq);
+      if (!VALUE_FLAGS.includes(name)) return { error: 'unknown option: ' + arg };
+      if (eq !== -1) {
+        if (arg.slice(eq + 1) === '') return { error: name + ' needs a value' };
+      } else {
+        const next = args[i + 1];
+        if (next === undefined || next.startsWith('--')) return { error: name + ' needs a value' };
+        i++;
+      }
+      continue;
+    }
+    return { error: 'unknown argument: ' + arg };
+  }
+  return { version };
+}
 
 /**
  * Read `--flag value` or `--flag=value`.
@@ -1885,6 +1927,12 @@ function readIdentity(flags) {
 
 function main() {
   const args = process.argv.slice(2);
+  const parsedArgs = validateArgs(args);
+  if (parsedArgs.error) fail(parsedArgs.error);
+  if (parsedArgs.version) {
+    console.log(`cbom-tools ${PKG.version}`);
+    process.exit(0);
+  }
 
   const dirFlag = readFlag(args, '--dir');
   if (dirFlag.error) fail(dirFlag.error);

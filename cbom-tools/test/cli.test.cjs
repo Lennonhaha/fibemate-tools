@@ -16,6 +16,7 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 const SCAN = path.join(ROOT, 'cbom-scan.cjs');
 const DIFF = path.join(ROOT, 'cbom-diff.js');
+const PKG = require(path.join(ROOT, 'package.json'));
 const NODE = process.execPath;
 
 let tmp;
@@ -204,6 +205,27 @@ test('--out 写文件并在 stderr 汇报算法数', () => {
   assert.strictEqual(r.status, 0);
   assert.ok(r.stderr.includes('wrote 1 algorithms'), `stderr=${r.stderr}`);
   assert.strictEqual(JSON.parse(fs.readFileSync(out, 'utf-8')).components.length, 1);
+});
+
+test('--version / -v / version 只输出版本，不扫描当前目录', () => {
+  const dir = mk('version-dir', { 'a.js': "const crypto = require('crypto');\ncrypto.createHash('sha-256');" });
+  for (const flag of ['--version', '-v', 'version']) {
+    const r = spawnSync(NODE, [SCAN, flag], { encoding: 'utf-8', cwd: dir });
+    assert.strictEqual(r.status, 0, `${flag}: exit=${r.status} stderr=${r.stderr}`);
+    assert.strictEqual(r.stdout, `cbom-tools ${PKG.version}\n`, `${flag}: must print only the version`);
+    assert.strictEqual(r.stderr, '', `${flag}: stderr=${r.stderr}`);
+  }
+});
+
+test('未知参数：stderr 报错并 exit 2，不再回落全量扫描', () => {
+  const dir = mk('unknown-args-dir', { 'a.js': "const crypto = require('crypto');\ncrypto.createHash('sha-256');" });
+  for (const args of [['--bogus'], ['--bogus=1'], ['--dir', dir, '--bogus'], ['stray-positional'], ['--dir', dir, 'extra']]) {
+    const r = spawnSync(NODE, [SCAN, ...args], { encoding: 'utf-8', cwd: dir });
+    assert.strictEqual(r.status, 2, `args=${args.join(' ')} exit=${r.status} stdout=${r.stdout.slice(0, 80)}`);
+    assert.strictEqual(r.stdout, '', `args=${args.join(' ')} must not emit a BOM`);
+    assert.ok(r.stderr.includes('usage:'), `args=${args.join(' ')} stderr=${r.stderr}`);
+    assert.match(r.stderr, /unknown (option|argument)/, `args=${args.join(' ')} stderr=${r.stderr}`);
+  }
 });
 
 // ---------- cbom-diff ----------
