@@ -8,7 +8,8 @@
 // local implementation actually uses -- never matched, and the three FIBEMATE
 // files in the issue reported no HKDF component at all. The fix widens the
 // match to the whole identifier; the lookbehind keeps a longer name such as
-// `myhkdfExtract` or `sha256hkdf` from being read as the algorithm.
+// `myhkdfExtract`, `sha256hkdf` or `my_hkdfX` from being read as the algorithm
+// (`_` is an identifier character, matching the XSalsa20 lookbehind).
 //
 // Each case scans its own directory: a shared directory would let one case's
 // file answer the next case's question. Recall cases are paired with negative
@@ -62,9 +63,10 @@ test('#307: the snake_case spelling is the same gap, and is closed by the same r
   assert.deepStrictEqual(occurrences(bom, 'HKDF').map((o) => o.line).sort((a, b) => a - b), [4, 5]);
 });
 
-test('the lookbehind keeps a prefixed name from counting as HKDF', () => {
+test('the lookbehind keeps a letter-, digit- or underscore-prefixed name from counting as HKDF', () => {
   const bom = scanDir(path.join(FIX, 'negative'));
   assert.ok(!names(bom).includes('HKDF'), `got ${names(bom).join(',')}`);
+  assert.deepStrictEqual(names(bom), [], 'the negative fixture should report no components at all');
 });
 
 test('recall unchanged: hkdf(), hkdfSync() and the HKDF-SHA256 string still report', () => {

@@ -152,9 +152,9 @@ const DEFAULT_RULES = {
     // the X25519/family case (#303).
     // The lookbehind matches the whole identifier (#315): a bare `\bxsalsa20\b`
     // cannot cross into `xsalsa20Encrypt` or `xsalsa20_poly1305_open`, while
-    // `myxsalsa20Wrapper` / `sha256xsalsa20mix` stay uncounted because the
-    // stem is preceded by a letter or digit.
-    { re: /(?<![A-Za-z0-9])xsalsa20[_A-Za-z0-9]*\b/gi, algs: ['XSalsa20'] },
+    // `myxsalsa20Wrapper` / `sha256xsalsa20mix` / `my_xsalsa20Wrapper` stay
+    // uncounted because the stem is preceded by a letter, digit or underscore.
+    { re: /(?<![A-Za-z0-9_])xsalsa20[_A-Za-z0-9]*\b/gi, algs: ['XSalsa20'] },
     { re: /\bed25519\b/gi, algs: ['EdDSA-Ed25519'] },
     { re: /\bx25519\b/gi, algs: ['X25519'] },
     // Node's documented key-agreement constructor. `\becdh\b` cannot see it:
@@ -190,9 +190,11 @@ const DEFAULT_RULES = {
     // file's own `hkdfExtract` / `hkdfExpand` is the same shape: the HKDF
     // implementation an ML-KEM or TLS file writes for itself. Those were the
     // three files in #307 that reported no HKDF at all, so the whole
-    // identifier is matched instead of the bare stem. `hkdf` is not an
-    // English word, so no parameter context is needed (#303).
-    { re: /(?<![A-Za-z0-9])hkdf[_A-Za-z0-9]*\b/gi, algs: ['HKDF'] },
+    // identifier is matched instead of the bare stem. The lookbehind also
+    // rejects `_` before the stem (matching the XSalsa20 lookbehind #315), so
+    // `myhkdfExtract`, `sha256hkdf` and `my_hkdfX` stay uncounted. `hkdf` is
+    // not an English word, so no parameter context is needed (#303).
+    { re: /(?<![A-Za-z0-9_])hkdf[_A-Za-z0-9]*\b/gi, algs: ['HKDF'] },
     { re: /\bblake2b(256|384|512)\b/gi, algs: ['Blake2b-$1'] },
     { re: /\bblake2b\b/gi, algs: ['Blake2b'] },
     { re: /\bblake2s256\b/gi, algs: ['Blake2s-256'] },
