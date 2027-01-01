@@ -411,16 +411,18 @@ A scan that cannot run must not look like a scan that found nothing.
 |---|---|---|
 | 0 | scan completed | no changes |
 | 1 | — | changes found (see severity) |
-| 2 | usage error, bad `--spec`, `--dir` missing or not a directory, identity flags without `--component-name` | missing file, invalid JSON, bad argument |
+| 2 | usage error, unknown option or argument, bad `--spec`, `--dir` missing or not a directory, identity flags without `--component-name` | missing file, invalid JSON, bad argument |
 | 3 | — | critical change |
 | 4 | — | CBOM could not be loaded |
+
+An unrecognised flag or stray positional argument exits 2 with usage on stderr instead of falling back to scanning the current directory. `cbom-scan --version` (also `-v` / `version`) prints `cbom-tools <version>` and exits 0 without scanning.
 
 Until 0.2.7 a missing `--dir` printed an empty CBOM and exited 0. In a pipeline that reads as "no cryptography in this tree", so a typo in the path produced a clean result. It now exits 2. Per-file problems (unreadable file, file over 8 MB, unparsable `package.json`) are warned on stderr and the rest of the tree is still scanned — a partial inventory is reported as partial, never as empty.
 
 ## Testing
 
 ```
-npm test              # 394 tests (393 pass, 1 win32-only skip), Node built-in node:test
+npm test              # 396 tests (395 pass, 1 win32-only skip), Node built-in node:test
 npm run test:coverage # same suite, fails below the thresholds
 ```
 
