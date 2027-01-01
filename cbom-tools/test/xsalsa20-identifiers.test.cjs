@@ -5,7 +5,8 @@
 // #315: XSalsa20 matched only the bare stem `\bxsalsa20\b`, so compound
 // identifiers -- the names libsodium/tweetnacl wrappers actually use -- were
 // invisible. The fix matches the whole identifier while a lookbehind rejects
-// names that merely end with the stem (`myxsalsa20Wrapper`, `sha256xsalsa20mix`).
+// names that merely end with the stem (`myxsalsa20Wrapper`, `sha256xsalsa20mix`,
+// `my_xsalsa20Wrapper`; underscore is an identifier prefix character too).
 //
 // Every suppression case is paired with a recall case, because a rule that
 // turned the scanner off would also pass the negative half.
@@ -52,6 +53,15 @@ test('#315: prefixed identifiers stay uncounted (paired with the compound recall
 
   const bom = scanDir(path.join(FIX, 'negative-prefixed'));
   assert.ok(!names(bom).includes('XSalsa20'), `prefixed names must not count: ${names(bom).join(',')}`);
+  assert.deepStrictEqual(names(bom), [], 'the negative fixture should report no components at all');
+});
+
+test('#315: underscore-prefixed identifiers stay uncounted (paired with the compound recall case)', () => {
+  const recall = scanDir(path.join(FIX, 'recall'));
+  assert.ok(names(recall).includes('XSalsa20'), 'recall control must report XSalsa20');
+
+  const bom = scanDir(path.join(FIX, 'negative-prefixed'));
+  assert.ok(!names(bom).includes('XSalsa20'), `underscore-prefixed names must not count: ${names(bom).join(',')}`);
   assert.deepStrictEqual(names(bom), [], 'the negative fixture should report no components at all');
 });
 
