@@ -362,6 +362,9 @@ the report says so in section 1. Relative paths are kept: the relative part is
 the finding, the prefix is the leak. The flag changes presentation only - the
 verdicts and the counts are identical either way.
 
+A worked example on a five-file Python project, including the full redacted
+report, is in [docs/redact-example.md](docs/redact-example.md).
+
 Section 3 answers the three questions a reviewer asks first, each with a verdict,
 before any table is shown:
 
@@ -422,7 +425,7 @@ Until 0.2.7 a missing `--dir` printed an empty CBOM and exited 0. In a pipeline 
 ## Testing
 
 ```
-npm test              # 397 tests (396 pass, 1 win32-only skip), Node built-in node:test
+npm test              # 403 tests (402 pass, 1 win32-only skip), Node built-in node:test
 npm run test:coverage # same suite, fails below the thresholds
 ```
 

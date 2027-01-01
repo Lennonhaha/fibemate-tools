@@ -24,7 +24,7 @@ FIBEMATE 的独立工具集（与 `fibemate` 主仓分离，独立 license）。
 | `tla-verifier` | Bash + TLA+ TLC | 钉版 TLC 持续验证主仓 C-2 模型 7 条不变式（nightly） | 可跑，实测 exit 0 / 26,115 distinct states |
 | `verifact` | Node (零依赖) | 事实哨兵：把文档里的硬数字声明绑定到产出物上逐条核验，漂移即红 + 本地看板 | 可跑，106 项回归 PASS；npm 已发布 `verifact@0.2.6`；全量 316 份文档 / 1859 条声明 / verified 121 · drift 0（2026-12-28 修复配置后隔离全量实测，快照见 `verifact/evidence-latest.json`；含本机 roots 与固定 root 路径标签，verified 121 为去掉 coverage 假绑定后的诚实读数；早期 2026-12-11 快照 308/1665/verified 109 为历史读数；比对集不含 audit-log / www 镜像 / 安全评估快照 / p0_evidence 等记录类文档） |
 | `xdiff` | Node (零依赖) + C 桥接 | 差分哨兵：多套 ML-KEM-768 实现同种子逐字节差分、互操作矩阵、密钥派生根因定位 | 可跑，20 项回归 PASS；实测抓到 fibemate-core 漏拼域分隔符 k（2026-09-25 同结论） |
-| `cbom-tools` | Node (零依赖) | CBOM 生成 / 差分 / 合规视图（scan / diff / compliance / observations 四个 CLI 入口） | 可跑，397 项测试（396 pass / 1 skip）；npm 已发布 `cbom-tools@0.3.7` |
+| `cbom-tools` | Node (零依赖) | CBOM 生成 / 差分 / 合规视图（scan / diff / compliance / observations 四个 CLI 入口） | 可跑，403 项测试（402 pass / 1 skip）；npm 已发布 `cbom-tools@0.3.7` |
 | `falcon` | Node (零依赖) | FALCON 资产扫描 + 断言检查，两个模式串在一个退出码后 | 可跑，12 项测试 PASS |
 | `interop-matrix` | Node | 多实现对拍矩阵：同一组向量跑 pqc-kem / noble，四种失败方式全覆盖 | 可跑，62/62 checks PASS（harness 自测 12 项） |
 

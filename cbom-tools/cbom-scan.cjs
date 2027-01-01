@@ -452,46 +452,158 @@ function collectCipherCallSites(content) {
   return out;
 }
 
-// ── JCE transformation strings ──────────────────────────────────────
+// ── JCE getInstance() calls ─────────────────────────────────────────
 //
-// Java (and Kotlin/Scala on the JCE) names a cipher in one slash-separated
-// literal: `Cipher.getInstance("AES/CBC/PKCS5Padding")`. The receiver is
-// irrelevant and the name is a literal, so it is read the same way as the
-// Node call site: walk to the opening quote, then parse the string.
+// Java names an algorithm in the first string argument of getInstance().
+// The same call shape covers six JCA/JCE families:
 //
-// The middle field is a mode only for block ciphers. In
-// `RSA/ECB/PKCS1Padding` it is the padding scheme; reporting AES-ECB or
-// RSA-ECB there would be a finding invented by the scanner.
+//   Cipher.getInstance("AES/CBC/PKCS5Padding")
+//   MessageDigest.getInstance("SHA-256")
+//   KeyPairGenerator.getInstance("RSA")
+//   Signature.getInstance("SHA256withRSA")
+//   KeyGenerator.getInstance("AES")
+//   Mac.getInstance("HmacSHA256")
+//
+// Only names that map to an existing algo-metadata.json entry are emitted.
+// Unknown names are skipped rather than guessed. Mac is parsed like the
+// other families, but the metadata has no HMAC entry today, so HmacSHA256
+// is dropped (issue #216).
 const JCE_GETINSTANCE = 'getInstance(';
-const JCE_RECEIVER = /Cipher\s*\.\s*$/;
+const JCE_RECEIVER = /(?<![A-Za-z0-9_$])(Cipher|MessageDigest|KeyPairGenerator|Signature|KeyGenerator|Mac)\s*\.\s*$/;
 const JCE_BLOCK_FAMILIES = new Map([
   ['AES', 'AES'],
   ['SM4', 'SM4'],
 ]);
 const CIPHER_MODES = new Set(['CBC', 'CTR', 'CFB', 'OFB', 'ECB', 'GCM']);
+const JCE_CIPHER_NAMES = new Map([
+  ['DES', 'DES'],
+  ['DESEDE', '3DES'],
+  ['TRIPLEDES', '3DES'],
+  ['RSA', 'RSA'],
+  ['BLOWFISH', 'Blowfish'],
+  ['CAMELLIA', 'Camellia'],
+  ['ARIA', 'ARIA'],
+  ['CHACHA20-POLY1305', 'ChaCha20-Poly1305'],
+]);
+const JCE_DIGESTS = new Map([
+  ['MD5', 'MD5'],
+  ['SHA1', 'SHA-1'],
+  ['SHA-1', 'SHA-1'],
+  ['SHA224', 'SHA-224'],
+  ['SHA-224', 'SHA-224'],
+  ['SHA256', 'SHA-256'],
+  ['SHA-256', 'SHA-256'],
+  ['SHA384', 'SHA-384'],
+  ['SHA-384', 'SHA-384'],
+  ['SHA512', 'SHA-512'],
+  ['SHA-512', 'SHA-512'],
+  ['SHA3-256', 'SHA3-256'],
+  ['SHA3-512', 'SHA3-512'],
+  ['SM3', 'SM3'],
+]);
+const JCE_KEYPAIR_GENERATORS = new Map([
+  ['RSA', 'RSA'],
+  ['DSA', 'DSA'],
+  ['ED25519', 'EdDSA-Ed25519'],
+  ['ED448', 'EdDSA-Ed448'],
+  ['X25519', 'X25519'],
+  ['X448', 'X448'],
+]);
+const JCE_SIGNATURE_KEYS = new Map([
+  ['RSA', 'RSA'],
+  ['ECDSA', 'ECDSA'],
+  ['DSA', 'DSA'],
+]);
+const JCE_SIGNATURE_DIGESTS = new Set([
+  'MD5', 'SHA1', 'SHA224', 'SHA256', 'SHA384', 'SHA512', 'NONE',
+]);
+const JCE_KEY_GENERATORS = new Map([
+  ['AES', 'AES'],
+  ['DES', 'DES'],
+  ['DESEDE', '3DES'],
+  ['3DES', '3DES'],
+  ['SM4', 'SM4'],
+]);
+// Recognised Mac transformations name HMAC, not the underlying digest.
+// The metadata currently has no HMAC entry, so knownJceAlgorithm() drops
+// these candidates instead of reporting SHA-256 or inventing a component.
+const JCE_MACS = new Map([
+  ['HMACMD5', 'HMAC-MD5'],
+  ['HMACSHA1', 'HMAC-SHA1'],
+  ['HMACSHA224', 'HMAC-SHA224'],
+  ['HMACSHA256', 'HMAC-SHA256'],
+  ['HMACSHA384', 'HMAC-SHA384'],
+  ['HMACSHA512', 'HMAC-SHA512'],
+]);
 
-function collectJceTransformations(content) {
+function normalizeJceName(name) {
+  return name.trim().toUpperCase().replace(/\s+/g, '');
+}
+
+function knownJceAlgorithm(name) {
+  if (!name) return null;
+  if (Object.prototype.hasOwnProperty.call(ALGO_META, name)) return name;
+  if (Object.prototype.hasOwnProperty.call(HIERARCHY, name)) return name;
+  return null;
+}
+
+function jceCipherAlgorithm(raw) {
+  const parts = raw.split('/');
+  const family = normalizeJceName(parts[0]);
+  if (!family) return null;
+  const block = JCE_BLOCK_FAMILIES.get(family);
+  if (block) {
+    if (parts.length === 1) return block;
+    const mode = normalizeJceName(parts[1]);
+    return CIPHER_MODES.has(mode) ? block + '-' + mode : null;
+  }
+  return JCE_CIPHER_NAMES.get(family) || null;
+}
+
+function jceSignatureAlgorithm(raw) {
+  const name = normalizeJceName(raw);
+  if (name === 'ED25519') return 'EdDSA-Ed25519';
+  if (name === 'ED448') return 'EdDSA-Ed448';
+  if (name === 'RSASSA-PSS') return 'RSA';
+  const m = /^([A-Z0-9-]+)WITH(RSA|ECDSA|DSA)$/.exec(name);
+  if (!m) return null;
+  const digest = m[1].replace(/-/g, '');
+  if (!JCE_SIGNATURE_DIGESTS.has(digest)) return null;
+  return JCE_SIGNATURE_KEYS.get(m[2]) || null;
+}
+
+function jceAlgorithmFor(family, raw) {
+  let name = null;
+  if (family === 'Cipher') name = jceCipherAlgorithm(raw);
+  else if (family === 'MessageDigest') name = JCE_DIGESTS.get(normalizeJceName(raw)) || null;
+  else if (family === 'KeyPairGenerator') name = JCE_KEYPAIR_GENERATORS.get(normalizeJceName(raw)) || null;
+  else if (family === 'Signature') name = jceSignatureAlgorithm(raw);
+  else if (family === 'KeyGenerator') name = JCE_KEY_GENERATORS.get(normalizeJceName(raw)) || null;
+  else if (family === 'Mac') name = JCE_MACS.get(normalizeJceName(raw)) || null;
+  return knownJceAlgorithm(name);
+}
+
+function collectJceCalls(content) {
   const out = [];
   let from = 0;
   for (;;) {
     const at = content.indexOf(JCE_GETINSTANCE, from);
     if (at === -1) break;
     from = at + JCE_GETINSTANCE.length;
-    if (!JCE_RECEIVER.test(content.slice(Math.max(0, at - 40), at))) continue;
+    const receiver = JCE_RECEIVER.exec(content.slice(Math.max(0, at - 80), at));
+    if (!receiver) continue;
     let i = from;
     while (i < content.length && /[ \t\r\n]/.test(content[i])) i++;
     const quote = content[i];
     if (quote !== '"' && quote !== "'") continue;
     const lit = readQuoted(content, i);
     if (!lit) continue;
-    const parts = decodeEscapes(lit.value).split('/');
-    if (parts.length < 2) continue;
-    const family = JCE_BLOCK_FAMILIES.get(parts[0].trim().toUpperCase());
-    const mode = parts[1].trim().toUpperCase();
-    if (!family || !CIPHER_MODES.has(mode)) continue;
+    const raw = decodeEscapes(lit.value);
+    const algorithm = jceAlgorithmFor(receiver[1], raw);
+    if (!algorithm) continue;
     out.push({
-      text: decodeEscapes(lit.value),
-      algorithm: family + '-' + mode,
+      text: raw,
+      algorithm,
       line: lineAt(content, at),
       index: at,
     });
@@ -1366,7 +1478,7 @@ function scanSource(root, rules) {
       for (const site of collectCipherCallSites(content)) {
         addOcc(site.algorithm, full, site.line, site.text, { start: site.index, end: site.index + CIPHER_CALL.length });
       }
-      for (const site of collectJceTransformations(content)) {
+      for (const site of collectJceCalls(content)) {
         addOcc(site.algorithm, full, site.line, site.text, { start: site.index, end: site.index + site.text.length });
       }
       for (const site of collectGoModeCalls(content)) {
