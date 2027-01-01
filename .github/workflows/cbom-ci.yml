@@ -7,6 +7,7 @@ on:
       - 'scripts/cbom-official-crosscheck.cjs'
       - 'scripts/gen-sample-cbom.cjs'
       - 'scripts/check-sample-cbom.cjs'
+      - 'scripts/recall-bench.cjs'
       - '.github/workflows/cbom-ci.yml'
   pull_request:
     paths:
@@ -14,6 +15,7 @@ on:
       - 'scripts/cbom-official-crosscheck.cjs'
       - 'scripts/gen-sample-cbom.cjs'
       - 'scripts/check-sample-cbom.cjs'
+      - 'scripts/recall-bench.cjs'
       - '.github/workflows/cbom-ci.yml'
   workflow_dispatch:
 
@@ -47,6 +49,17 @@ jobs:
       - name: Committed sample BOM matches a fresh scan
         working-directory: .
         run: node scripts/check-sample-cbom.cjs
+
+  recall-bench:
+    name: recall-bench
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '20'
+      - name: Fixed recall sample set
+        run: node scripts/recall-bench.cjs
 
   # 独立交叉验证：用 CycloneDX 官方实现复验 cbom-tools 的产物。
   # 官方库在此 job 内 ad-hoc 安装，不是 cbom-tools 的依赖
