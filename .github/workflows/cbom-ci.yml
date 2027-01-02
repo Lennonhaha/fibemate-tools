@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'cbom-tools/**'
+      - 'verifact/**'
       - 'scripts/cbom-official-crosscheck.cjs'
       - 'scripts/gen-sample-cbom.cjs'
       - 'scripts/check-sample-cbom.cjs'
