@@ -75,6 +75,7 @@
 - 本地速率只能用于同机估算实际耗时，不是通用硬件系数，不得写成跨机器常数。
 - 核心判定只使用 `required`、`executed` 与检查结果；本地速率缺失、波动或被篡改都不能改变 `complete/partial/invalid/unverifiable/no_conclusion`。
 - 缺少任一已执行类型的速率时，`t_local_estimate_seconds` 输出 `null`，不得用其他类型的速率代替。
+- `local_velocity` 缺失指该键在 JSON 中不出现，不是 `null`、不是 `0`、也不是空对象；`null`、`0`、空对象或非正/非有限速率均按形状错误处理，返回 `no_conclusion`，不得当作“未提供本地速率”。
 - 本地速率不得进入 verifact 可比数值断言；若必须出现，只能放在机器可读字段并通过显式 scope 引用。
 
 ### 2.4 机器可读与人类叙述
@@ -126,7 +127,7 @@
 
 ### 3.4 本地速率判定边界
 
-- `local_velocity` 缺失不导致主状态失败，只使 `t_local_estimate_seconds` 为 `null`。
+- `local_velocity` 缺失表示该键不出现（不是 `null`、不是 `0`），不导致主状态失败，只使 `t_local_estimate_seconds` 为 `null`；`local_velocity` 为 `null`、`0` 或空对象是形状错误，返回 `no_conclusion`，不得按“缺失”放行。
 - `local_velocity` 改动不改变 `required`、`executed`、`state` 或退出码；若声称改变，按 `drift` 处理。
 - 本地估算时间只允许附带 `local_measurement` 坐标与样本量，不得单独作为跨机构比较或验收阈值。
 
@@ -148,7 +149,7 @@
 | 负数/小数/字符串计数 | 任一分项改成 `-1`、`1.5` 或 `"1"` | `no_conclusion`，退出码 2 |
 | 必需类型为零 | 必需签名计数改为 0 | `no_conclusion`，退出码 2 |
 | 哈希块边界 | `L` 取 0、55、56、64、119、120 字节 | 块数依次符合公式 |
-| 速率缺失 | 删除本地速率 | 主状态不变，估算时间为 `null` |
+| 速率缺失 | 删除 `local_velocity` 键（不出现该键，非 `null`/非 `0`） | 主状态不变，`t_local_estimate_seconds` 为 `null` |
 | 速率篡改 | 改大或改小本地速率 | 主状态与退出码不变 |
 
 ### 3.6 实现边界（后续独立授权）
@@ -157,3 +158,25 @@
 - 纯函数至少包含：必需计数计算、轨迹聚合、状态判定、声明一致性比较；
 - 不建议把口径直接塞进现有 `verify-evidence.cjs` 的 verdict 字符串；两者输出保持分离，再由显式绑定层组合；
 - 本次只起草口径，不改 `verifact`、不改 `verify-evidence.cjs`、不新增 workflow、不改 ruleset。
+
+## 4. 与 verifact 六态的映射
+
+verifact 的六态是单条 claim 的判定；本口径的五态是整个 profile 的聚合判定。两者不能互相替代：`drift 0` 不等于 `complete`，`unbound` 也不能直接读成 `unverifiable`。
+
+### 4.1 verifact 六态 → 本口径
+
+| verifact 状态 | 语义（`verifact/src/core/resolve.js`） | 在本口径中的对应 | 对聚合状态的影响 |
+|---|---|---|---|
+| `verified` | 文档值与产出物在容差内一致 | 一条必需检查的结果为 `pass` | 只有全部必需检查均为 `pass` 才可聚合为 `complete`；单独出现不足以判 `complete` |
+| `drift` | 绑定成功但数值超出容差 | 一条必需检查的结果为 `fail` | 直接判 `invalid`（退出码 1）；不得降级为 `partial`，重试通过也不洗白 |
+| `ambiguous` | 多个候选冲突，或跨模块同名键无法确定 | 无法确定 scope/候选，属于 `no_conclusion` | `no_conclusion`（退出码 2），不打印工作量数字；绝不转成 `drift` |
+| `unbound` | 产出物里没有可比条目（证据包本身完整） | 必需检查未执行或缺失，结果记为 `missing` | 输入齐全时判 `partial`（退出码 1），不是 `unverifiable`；若同时缺必需输入，才按 `unverifiable` 处理 |
+| `ref-found` | 引用型实体存在于扫描范围 | 引用存在性检查为 `pass` | 只能支撑引用存在性这一项；若 profile 还要求数值/摘要检查而未执行，仍为 `partial`，不得因它单独判 `complete` |
+| `ref-missing` | 引用型实体不在扫描范围 | 必需引用缺失，属于必需输入缺失 | 判 `unverifiable`（退出码 3）；不作为 `drift`，也不静默当作 `partial` 或 `complete` |
+
+补充规则：
+
+- `unbound` 与 `unverifiable` 必须分开：`unbound` 是证据在但没有可比条目，`unverifiable` 是证据包不完整（缺 CA、缺令牌、缺引用实体、不可解析等）；两者不得互相折叠。
+- `verified` 与 `ref-found` 都是 `pass` 信号，但只覆盖各自的操作类型；聚合仍以 `required` 集合是否全部执行并通过为准。
+- `ambiguous` 只在单条 claim 的候选/scope 无法决定时出现；若形状、profile、枚举或范围检查在聚合前已失败，直接 `no_conclusion`，不得调用六态判定。
+- 门禁默认仍只对 `invalid`（含 `drift`）失败；`partial`、`unverifiable`、`no_conclusion` 均不得被表述为 `complete`。
