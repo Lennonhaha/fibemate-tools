@@ -65,6 +65,7 @@
       "**/target/**",
       "**/coverage/**",
       "**/verifact/**",
+      "**/scorecard-governance.json",
       "cars-verification.md",
       "ibm-seven-dimensions.md",
       "pqc-desktop/README.md",
