@@ -195,6 +195,12 @@
       "key": "signature-bytes",
       "kind": "count",
       "note": "L38 的 11/21 bytes 是 VWZ 短签名长度（k=2 / k=4），不是文件体积。2026-12-02 fibemate-core#22 合并后新增 test/vectors/mlkem-keygen.json，其 provenance.files[0].bytes=16066（ACVP prompt.json 的体积）被启发式绑到这一行，属误绑。窄条目：只拒这一条，不改 artifacts roots、不改 fail-on 策略、不做宽泛排除"
+    },
+    {
+      "file": "**/MEMORY.md",
+      "key": "open",
+      "kind": "kv",
+      "note": "false-bind-20270102: MEMORY.md L67 的 81 是 2026-08-25 历史记录里的 CodeQL unused-var 告警数（当时共 99 open），不是 fibemate-core/.github/dependabot.yml 的 open-pull-requests-limit=5；Dependabot 配置不是 CodeQL 告警产出物。窄条目：只拒这一条，不改 artifacts roots / fail-on 策略"
     }
   ],
   "ignore": [
